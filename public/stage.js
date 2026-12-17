@@ -92,15 +92,46 @@ function roof(x,y,width,id,district=0) {
       box(x+j+3,y+29,3,3,'#df2546')
     }
   }
-  for(let j=21; j<width-18; j+=50) {
-    box(x+j-3,y+45,21,30,ink)
-    box(x+j-1,y+47,17,25,'#9d4439')
-    box(x+j,y+48,15,23,'#ffb43f')
-    box(x+j,y+51,15,9,'#ffe593')
-    glow(x+j+7,y+60,25,'#ffbe5166')
-    box(x+j+6,y+46,3,26,'#47213d')
-    box(x+j,y+58,17,2,'#47213d')
-    box(x+j-4,y+71,23,3,'#b2c9fc')
+  // Timbered façades continue down tall portrait screens.
+  for(let floor=0; y+42+floor*48<h; floor++) {
+    const top=y+42+floor*48
+    box(x+4,top-4,width-8,46,'#211a39')
+    box(x+5,top-3,width-10,2,'#352445')
+    box(x+5,top+41,width-10,2,'#522b45')
+    const columns=Math.max(1,Math.floor(width/48))
+    for(let col=0;col<columns;col++) {
+      const ax=round(x+(col+.5)*width/columns)
+      if(ax<-24 || ax>w+24) continue
+      const lit=noise(id*73+floor*21+col)>.25
+      const side=round(ax-width/columns/2)
+      box(side,top-3,5,46,ink)
+      box(side+1,top-2,2,44,'#39213a')
+      box(ax-11,top+2,22,28,ink)
+      box(ax-9,top+3,18,26,lit?'#9d4439':'#36355c')
+      box(ax-8,top+5,16,23,lit?'#ffb43f':'#252545')
+      box(ax-8,top+7,16,10,lit?'#ffe593':'#343863')
+      if(lit) {
+        glow(ax,top+18,24,'#ffb43a66')
+        box(ax-8,top+5,2,21,'#ff724f')
+        box(ax+6,top+5,2,21,'#ff724f')
+      }
+      box(ax-1,top+4,2,24,'#47213d')
+      box(ax-9,top+15,17,2,'#47213d')
+      box(ax-12,top+29,24,4,ink)
+      box(ax-12,top+28,24,3,'#96a9e3')
+      box(ax-10,top+28,19,1,'#ecfcff')
+      if(floor && lit) {
+        box(ax-9,top+30,19,4,'#0e554c')
+        box(ax-3,top+30,6,4,'#d73947')
+        box(ax-1,top+31,2,2,'#ffc053')
+      }
+    }
+  }
+  if(y+91<h) {
+    const shade=c.createLinearGradient(0,y+74,0,h)
+    shade.addColorStop(0,'#070e2d00')
+    shade.addColorStop(1,'#070e2df2')
+    box(x,y+74,width,h,shade)
   }
   snow(x,y,width)
   lights(x,y+11,width-3)
@@ -244,10 +275,8 @@ function race(r, scarf, reduced) {
   if(r.shield>0 || r.dash || r.rush>0) glow(x,y-14,38,r.rush>0?'#ffed6ac9':'#60eaffac')
   if(r.floor) box(x-18,y,34,2,'#6d8bcd')
   if(r.shield>0 && !reduced) c.globalAlpha=.78+.22*Math.sin(time*26)
-  {
-    const pose = r.done==='coal'?'hurt':r.dash?'dash':r.floor?'run':r.vy<0?'jump':'fall'
-    drawFox(c,x,y,time,pose,scarf)
-  }
+  const pose = r.done==='coal'?'hurt':r.dash?'dash':r.floor?'run':r.vy<0?'jump':'fall'
+  drawFox(c,x,y,time,pose,scarf)
   c.globalAlpha=1
   if(!r.floor && r.airStep && !r.dash) sparkle(x-11,y+4,3,'#6afff6')
   for(const p of particles) {
@@ -288,13 +317,13 @@ export function render(r,scarf,t,dt,reduced) {
     w=canvas.width=width
     h=canvas.height=height
     c.imageSmoothingEnabled=false
-    base=round(h*(ratio<.9?.64:.735))
+    base=round(h*(ratio<.9?.69:.735))
     menu=!r
     particles=[]
   }
   c.clearRect(0,0,w,h)
   const section = r ? r.leg%3 : 0
-  const progress = r ? Math.min(1,(r.x % LEG)/170) : 1
+  const progress = r ? Math.min(1,(r.x - r.leg * LEG)/170) : 1
   for(let i=0;i<3;i++){
     const el=scenes[i]
     const previous = r && r.leg>0 && i===(section+2)%3 && progress<1

@@ -9,7 +9,7 @@ Tap, click, or press Space to jump. Press again to dash. A cyan frame marks a be
 - **Play** starts a fresh endless route. Retry repeats the route.
 - **Daily Run** is a 720 m sprint on the same course for everyone, changing at midnight UTC.
 - **Cozy** slows the pace, removes the life limit and still earns scarves.
-- **Share run** sends a route, score and compact input replay. A friend can race your ghost with no account. Overlong runs share the course and target alone. Comparisons are for fun and scores are unverified.
+- **Copy race link** copies a route, score and compact input replay. A friend can race your ghost with no account. Overlong runs share the course and target alone. Comparisons are for fun and scores are unverified.
 - Stars unlock scarves automatically. Records, cosmetics and settings live in this browser. Clearing site data resets them.
 
 ## Development

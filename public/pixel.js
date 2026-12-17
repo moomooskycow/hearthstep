@@ -195,4 +195,3 @@ export function icon(name) {
   el.setAttribute('aria-hidden', 'true')
   return el
 }
-

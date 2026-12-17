@@ -57,8 +57,7 @@ function feedback(type,x,y,n) {
       audio.fx('unlock')
       save()
     }
-  } else if(type==='bell' && n%3===0) announce('Star rush!  ×2')
-  else if(type==='hurt') {
+  } else if(type==='hurt') {
     flashUntil=run.t+.26
     announce(run.hearts?'−1  heart':'',.9)
   } else if(type==='rescue' && run.cozy) announce('Soft landing',.8)
@@ -101,17 +100,21 @@ function start(mode, seed, fromFriend=false) {
   accumulated=bannerUntil=flashUntil=resumeTime=0
   lastLives=-1
   $('progress').hidden=!run.daily
-  if(run.daily) announce('Daily Run   ·   720 m',1.5)
+  if(run.daily) announce('720 m'+(bestFor(run)?'   ·   Best '+format(bestFor(run)):'   ·   Daily Run'),1.8)
   if(run.cozy) announce('Cozy   ·   Unlimited lives',1.7)
   if(fromFriend) announce('Beat '+format(challenge.score)+' points',2)
   updateHud()
 }
 
+function labelText(id, value) {
+  const el=$(id)
+  if(el.textContent!==String(value)) el.textContent=value
+}
 function updateHud() {
   const r=run
-  $('meter').textContent=r.meters+' m'
-  $('points').textContent=format(r.score)
-  $('stars').textContent=r.stars
+  labelText('meter',r.meters+' m')
+  labelText('points',format(r.score))
+  labelText('stars',r.stars)
   if(r.daily) $('progress').firstElementChild.style.width=Math.min(100,r.x/FINISH*100)+'%'
   if(r.hearts!==lastLives) {
     lastLives=r.hearts
@@ -128,8 +131,8 @@ function updateHud() {
   else if (r.rush>0) hint='Star rush  ×2   '+Math.ceil(r.rush)+'s'
   else if (r.chain>0) hint='Bell chain  ×'+r.chain
   else if (challengeRun) hint='Target   '+format(challenge.score)
-  $('hint').textContent=hint
-  if(r.t>bannerUntil) $('banner').textContent=''
+  labelText('hint',hint)
+  if(r.t>bannerUntil) labelText('banner','')
   $('stage').style.backgroundColor=r.t<flashUntil?'#ff244226':''
 }
 
@@ -219,14 +222,24 @@ function finish() {
   const advice=r.done==='fall'?'Dash in midair to stretch a jump.':r.done==='coal'?'Stomp or dash through coal.':''
   modal('end',title,`
     <div class="stat">${format(r.score)}</div><b>${result}</b>
-    <p>${r.meters} m   ·   ${r.stars} stars   ·   Best chain ×${r.maxChain}</p>
+    <p>${r.meters}${r.daily?' / 720':''} m   ·   ${r.stars} stars   ·   ${r.maxChain>1?'Best chain ×'+r.maxChain:r.bells+' '+(r.bells===1?'bell':'bells')}</p>
     ${advice?'<p>'+advice+'</p>':''}
     <div class="track"><span style="width:${next?profile.stars/next[2]*100:100}%"></span></div>
     <div>${goal}</div>
     ${action('retry',r.daily?'Retry daily':'Try again','ruby')}
-    ${row(...(r.cozy?[]:[action('share','Share run')]),action('home','Home'))}
+    ${row(...(r.cozy?[]:[action('share','Copy race link')]),action('home','Home'))}
     <div id="shared" role="status"></div>`,false)
   if(record || r.done==='finish') audio.fx('finish')
+  if(r.done==='finish' && !motion.matches && !profile.motion) {
+    const box=panel.querySelector('.panel')
+    for(let j=0;j<28;j++) {
+      const spark=icon('star')
+      spark.className='spark'
+      spark.style.left=(j*37%96)+'%'
+      spark.style.animationDelay=(j*.048)+'s'
+      box.appendChild(spark)
+    }
+  }
 }
 async function share() {
   const url=new URL(location.pathname, location.origin)
@@ -234,22 +247,16 @@ async function share() {
   url.searchParams.set('beat',run.score)
   const replay=encodeReplay(presses)
   if(replay) url.searchParams.set('ghost',replay)
-  const text='I scored '+format(run.score)+' on Hearthstep. Can you beat my route?'
   const output=$('shared')
   try {
-    if(navigator.share && touch.matches) {
-      await navigator.share({title:'Hearthstep',text,url:url.href})
-    } else {
-      await navigator.clipboard.writeText(text+' '+url.href)
-      output.textContent='Challenge copied!'
-    }
-  } catch(e) {
-    if(e.name==='AbortError') return
+    await navigator.clipboard.writeText(url.href)
+    output.textContent='Race link copied!'
+  } catch {
     const input=document.createElement('input')
     input.readOnly=true
     input.value=url.href
     input.setAttribute('aria-label','Challenge link')
-    output.replaceChildren(input)
+    output.replaceChildren('Copy this race link',input)
     input.select()
   }
 }
