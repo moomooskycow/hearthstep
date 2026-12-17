@@ -6,6 +6,22 @@ const colors = {
   T: '#32f4cd', t: '#00a394', C: '#4ba8ff', D: '#3d58a0'
 }
 const sprites = {
+  gift: [
+    '...XXX...XXX...',
+    '..XAGGX.XGAGX..',
+    '..XGXGGXGGXGX..',
+    '...XGGAAGGGX...',
+    'XXXXXXXXXXXXXXX',
+    'XPPRRRAAGRRRRPX',
+    'XRRRRRAGGRRRRRX',
+    'XrrrrrGggrrrrrX',
+    '.XPRRRAGGRRRrX.',
+    '.XRRRRAGGRRRrX.',
+    '.XRRRRAGGRRRrX.',
+    '.XRRRRAGGRRRrX.',
+    '.XrrrrGggrrrrX.',
+    '.XXXXXXXXXXXXX.'
+  ],
   star: [
     '......X......',
     '.....XAX.....',

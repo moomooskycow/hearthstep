@@ -212,9 +212,27 @@ function village(distance) {
   }
 }
 
-function item(i,x,y,target) {
+function chevron(x,y,color) {
+  for(let j=-3;j<=3;j++) box(x-Math.abs(j),y+j,2,1,color)
+}
+
+function item(i,x,y,target,gold,banked) {
   const coal = i.type==='coal', bell = i.type==='bell'
   if (!coal) y+=Math.sin(time*3+i.x*.03)*1.6
+  if (i.type==='gift') {
+    glow(x,y,26,banked?'#48eaffa8':'#ffc843e0')
+    for (let j=0;j<3;j++) {
+      const theta=time*1.8+j*2.1
+      sparkle(x+Math.sin(theta)*16,y+Math.cos(theta)*14,j===1?2:1,'#fff8a2')
+    }
+    stamp(c,'gift',x,y,1.58)
+    if(banked) {
+      box(x+5,y+4,10,9,ink)
+      box(x+6,y+7,2,2,'#6cffff')
+      for(let j=0;j<5;j++)box(x+8+j,y+9-j,2,2,'#6cffff')
+    }
+    return
+  }
   if (coal) {
     glow(x,y-3,22,'#ff3351af')
     if(i.hover!==undefined) {
@@ -232,10 +250,15 @@ function item(i,x,y,target) {
     sparkle(x+8,y-7,2,'#fff')
   } else glow(x,y,11,'#ffb72185')
   if(target) {
-    const dist=round(15+Math.sin(time*14))
+    const dist=gold?15:17
+    if(gold) glow(x,y,25,'#ffdb32e0')
     for(const a of [-1,1]) for(const b of [-1,1]) {
-      box(x+a*dist,y+b*dist,2,-b*6,'#6cffff')
-      box(x+a*dist,y+b*dist,-a*6,2,'#cfffff')
+      const tint=gold?'#ffdb38':'#6cffff'
+      box(x+a*dist-1,y+b*dist-b*3-1,4,6,ink)
+      box(x+a*dist-a*3-1,y+b*dist-1,6,4,ink)
+      box(x+a*dist,y+b*dist,2,-b*7,tint)
+      box(x+a*dist,y+b*dist,-a*7,2,tint)
+      if(gold) sparkle(x+a*dist,y+b*dist,3,'#fff6a8')
     }
   }
   stamp(c,i.type,x,y,coal?1.26:bell?1.3:1)
@@ -250,9 +273,18 @@ function race(r, scarf, reduced) {
     if (p.end<camera-8 || p.x>camera+w+8) continue
     roof(p.x-camera,base+p.y,p.end-p.x,p.id,p.district)
   }
+  if(r.marker && r.marker-camera>0 && r.marker-camera<w) {
+    const mx=round(r.marker-camera)
+    for(let k=0;k<10;k++) box(mx,base-115+k*12,1,6,'#caf3ffe0')
+    box(mx-15,base-129,31,14,ink)
+    c.fillStyle='#acfaff'
+    c.font='12px Jersey, monospace'
+    c.textAlign='center'
+    c.fillText('BEST',mx,base-119)
+  }
   const target = r.target
   for(const i of r.items) if (!i.gone && i.x>camera-20 && i.x<camera+w+20) {
-    item(i,i.x-camera,base+i.y,i===target)
+    item(i,i.x-camera,base+i.y,i===target,i===target && r.gold,r.banked?.[i.index])
   }
   if(r.daily && FINISH-camera<w+24) {
     const x=FINISH-camera
@@ -262,15 +294,40 @@ function race(r, scarf, reduced) {
     stamp(c,'cup',x+4,base-145,1.5)
   }
   const x=round(r.x-camera), y=round(base+r.y)
-  const ghost=r.ghost?.run
+  const ghost=!r.hideGhost && r.ghost?.run
   if(ghost && !ghost.done && Math.abs(ghost.x-r.x)+Math.abs(ghost.y-r.y)>18) {
     c.save()
-    c.globalAlpha=.46
+    c.globalAlpha=.37
     const gx=round(ghost.x-camera), gy=round(base+ghost.y)
     glow(gx,gy-20,33,'#5fffff')
     drawFox(c,gx,gy,time,ghost.dash?'dash':ghost.floor?'run':ghost.vy<0?'jump':'fall','#81ffff')
     sparkle(gx-5,gy-42,3,'#72ffff')
     c.restore()
+  }
+  if(r.saveWindow || target) {
+    const color=r.saveWindow?'#a7ffff':r.gold?'#ffe471':'#64fffb'
+    const dx=target ? target.x-r.x : 53
+    const dy=target ? target.y-r.y+14 : -12
+    for(let d=24; d<dx-14; d+=9) {
+      box(x+d-1,y-15+dy*d/dx-1,4,4,ink)
+      box(x+d,y-15+dy*d/dx,2,2,color)
+    }
+    if(!target && r.saveWindow) {
+      chevron(x+28,y-20,color)
+      chevron(x+34,y-20,color)
+    }
+  }
+  if(r.rush>0 || r.dash) {
+    const flame=r.rush>0?'#ffda46':'#4fe9ff'
+    for(let j=0;j<4;j++){
+      const width=(r.dash?54:34)+round(8*Math.cos(time*17+j))
+      const streak=y-7-j*5
+      for(let step=0;step<width;step+=3){
+        c.globalAlpha=(1-step/width)*.85
+        box(x-7-step,streak+Math.sin(time*15-step/6)*2,4,j===2?3:2,j%2===0?flame:'#fffbd4')
+      }
+    }
+    c.globalAlpha=1
   }
   if(r.shield>0 || r.dash || r.rush>0) glow(x,y-14,38,r.rush>0?'#ffed6ac9':'#60eaffac')
   if(r.floor) box(x-18,y,34,2,'#6d8bcd')
@@ -279,6 +336,15 @@ function race(r, scarf, reduced) {
   drawFox(c,x,y,time,pose,scarf)
   c.globalAlpha=1
   if(!r.floor && r.airStep && !r.dash) sparkle(x-11,y+4,3,'#6afff6')
+  if(r.cue && !r.done) {
+    c.font='13px Jersey, monospace'
+    c.textAlign='center'
+    const width=round(c.measureText(r.cue).width)+12
+    const cy=Math.max(52,y-54)
+    box(x-width/2,cy-8,width,16,ink)
+    c.fillStyle=r.saveWindow?'#8cffff':'#ffec9f'
+    c.fillText(r.cue,x,cy+4)
+  }
   for(const p of particles) {
     c.globalAlpha = Math.min(1,p.life*4)
     if(p.label) {
@@ -297,10 +363,10 @@ function race(r, scarf, reduced) {
 
 export function burst(name,x,y,n) {
   if (name==='hurt') shake=.23
-  const label = name==='bell'?('×'+n+'  +'+50*Math.min(n,8)):name==='stomp'?'+40':null
-  const color = {star:'#ffdd43',dash:'#55fffd',bell:'#ffe469',hurt:'#ff435a',heart:'#ff6575',stomp:'#ff8c28'}[name] || '#effaff'
+  const label = name==='perfect'?'Perfect! ×'+n:name==='stomp'?'+40':null
+  const color = {gift:'#ffdd75',perfect:'#fff78b',rush:'#ffe791',star:'#ffdd43',dash:'#55fffd',bell:'#ffe469',hurt:'#ff435a',heart:'#ff6575',stomp:'#ff8c28'}[name] || '#effaff'
   if(label) particles.push({x:x-16,y:y-33,vx:16,vy:-43,color,label,life:.78})
-  const count = name==='star'?5:name==='bell'||name==='hurt'?24:10
+  const count = name==='star'?5:['perfect','bell','gift','hurt'].includes(name)?22:10
   for(let j=0;j<count;j++) {
     const angle=Math.random()*Math.PI*2, speed=15+Math.random()*69
     particles.push({x,y,life:.15+Math.random()*.35,vx:Math.sin(angle)*speed,vy:Math.cos(angle)*speed-26,
@@ -334,6 +400,7 @@ export function render(r,scarf,t,dt,reduced) {
   if(r){
     shake = Math.max(0,shake-dt)
     particles = particles.filter(p => {
+      if(reduced && !p.label) return false
       p.life-=dt
       p.x+=p.vx*dt
       p.y+=p.vy*dt

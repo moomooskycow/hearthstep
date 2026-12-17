@@ -22,7 +22,8 @@
 <canvas id="stage" aria-hidden="true"></canvas>
 <main id="home">
   <header class="bar">
-    <div class="badge best"><i data-icon="cup"></i>Best <b id="best">0</b></div>
+    <div class="badge best" id="trophy"><i data-icon="cup"></i>Best <b id="best">0</b></div>
+    <button data-do="record" hidden><i data-icon="cup"></i><span id="raceLabel"></span></button>
     <div class="row">
       <button class="square" data-do="help" aria-label="How to play" title="How to play"><i data-icon="help"></i></button>
       <button class="square audio" data-do="mute" aria-label="Mute sound"><i data-icon="sound"></i></button>
@@ -32,7 +33,7 @@
   <div class="actions">
     <button class="ruby" data-do="play" id="play"><i data-icon="play"></i>Play</button>
     <div class="row">
-      <button data-do="daily" title="Race today's 720 m route"><i data-icon="calendar"></i>Daily Run</button>
+      <button data-do="daily" title="Race today's 720 m route"><i data-icon="calendar"></i>Daily Run<span id="dayCount" aria-hidden="true"></span></button>
       <button data-do="cozy" title="Take it easy with unlimited lives"><i data-icon="moon"></i>Cozy</button>
       <button data-do="scarves"><i data-icon="scarf"></i>Scarves</button>
     </div>
@@ -42,7 +43,7 @@
 <section id="hud" hidden aria-label="Run">
   <header class="bar">
     <div class="badge vitals"><span id="lives"></span><span id="meter"></span></div>
-    <div class="points"><strong id="points">0</strong><span id="loot"><i data-icon="star"></i><span id="stars">0</span></span></div>
+    <div class="points"><strong id="points">0</strong><span id="loot"><i data-icon="star"></i><span id="stars">0</span><span id="giftCount"><i data-icon="gift"></i><span id="presents"></span></span></span></div>
     <div class="row">
       <button class="square audio" data-do="mute" aria-label="Mute sound"><i data-icon="sound"></i></button>
       <button class="square" data-do="pause" title="Pause (Esc)" aria-label="Pause"><i data-icon="pause"></i></button>
@@ -50,7 +51,7 @@
   </header>
   <div id="progress" hidden><div></div></div>
   <div id="banner" role="status"></div>
-  <div id="hint"></div>
+  <div id="hint"></div><div id="combo"></div>
 </section>
 <dialog id="panel" aria-labelledby="heading"></dialog>
 <div id="toast" role="status"></div>

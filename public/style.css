@@ -63,6 +63,7 @@ button.ruby{font-size:1.64rem;text-shadow:0 .07em #83102d,0 .1em #701133}
 .badge{background:#080e2dc9;color:#ffe7ab;padding:.52em .79em;min-height:0;font-size:1.22rem}
 .badge:before,.badge:after{display:none}
 .badge b{font-weight:400;color:#fff}
+button[data-do=record]{font-size:min(1.15rem,5.4vw);color:#ffe7ab;padding-inline:.7em}
 #hud .bar{align-items:flex-start}
 .points{position:absolute;top:0;left:50%;transform:translateX(-50%);text-align:center;font-size:2.15rem;text-shadow:0 .07em var(--ink);filter:drop-shadow(2px 1px #090c2d) drop-shadow(-1px -1px #090c2d)}
 .points strong,b{font-weight:400}
@@ -135,3 +136,47 @@ input{width:100%;font:inherit;text-align:center;padding:.3em;color:#fff;border:2
 .spark{position:absolute;top:-2rem;pointer-events:none;animation:celebrate 1.45s ease-in forwards}
 @keyframes celebrate{from{transform:translateY(0) rotate(0)}to{transform:translateY(25rem) rotate(320deg);opacity:0}}
 @media(min-aspect-ratio:1/1){#banner{top:15%;font-size:1.1rem}}
+#giftCount{display:inline-flex;align-items:center;gap:.23em;margin-left:.28em}
+#combo{position:absolute;top:var(--edge);left:50%;margin-top:3.7rem;transform:translateX(-50%);font-size:1.08rem;color:#fff49b;text-shadow:1px 2px #230d2e,-1px -1px #230d2e}
+#combo:empty,#dayCount:empty{display:none}
+#dayCount{color:#ffdf73;font-size:.82em}
+#hint.rush{color:#ffdf55;border-bottom:3px solid #ffb52e}
+#hint{pointer-events:none}
+#banner{top:21%}
+#colors .aurora{grid-column:1/-1;flex-direction:row;gap:.7em;color:#9cffe5}
+.panel:has(.stat){padding:1.34rem 1.27rem 1.08rem}
+.panel:has(.stat) h2{margin:0 0 .18em;font-size:1.85rem}
+.panel .stat{color:#fff9df;line-height:.95;margin:.12em 0 .04em}
+.summary,.parcel-row{display:flex;align-items:center;justify-content:center;gap:.3em}
+.summary{justify-content:space-around;margin:.64rem 0;font-size:1rem;padding:.38em .12em;border-block:2px solid #415080;color:#cef9ff}
+.panel .lesson,.panel .goal,.panel .clue{font-size:1.03rem;line-height:1.08}
+.panel .lesson{margin:.5em auto}
+.panel .goal{color:#ffdc87}
+.panel .clue{margin-top:.25em;color:#9aedff}
+.parcel-row{margin:.88rem 0 .46rem}
+.parcel-row span{width:1.37rem}
+.parcel-row span:nth-child(3n+4){margin-left:.54rem}
+.parcel-row canvas{width:100%;display:block}
+.lost{filter:grayscale(1);opacity:.36}
+.saved{filter:hue-rotate(193deg)}
+#shared:not(:empty){margin-top:.6em;font-size:1rem}
+@media(max-aspect-ratio:1/1) {
+  #combo{margin-top:4.1rem}
+  #hud .bar .row{flex-direction:column;gap:.5em}
+  .panel .row button{font-size:1.12rem}
+  .actions .row:has(#dayCount:not(:empty)) button{padding-inline:.51em;font-size:1.06rem}
+}
+@media(max-height:600px) and (orientation:landscape){
+  #combo{margin-top:3.55rem}
+  #banner{top:20%}
+  .panel:has(.stat){padding:.85rem 1.1rem}
+  .panel:has(.stat) h2{font-size:1.56rem}
+  .panel:has(.stat) .stat{font-size:2.22rem}
+  .panel:has(.stat) .summary{margin:.3rem 0}
+  .panel .parcel-row{margin:.4rem 0}
+  .panel:has(.stat) .ruby,.panel:has(.stat) .row{margin-top:.34rem}
+  .panel:has(.stat) button{min-height:32px}
+  #colors{grid-template-columns:repeat(6,1fr)}
+  #colors .aurora{grid-column:1/-1}
+  #preview{width:4.4rem}
+}

@@ -33,6 +33,14 @@ const running = () => mode === 'play' || mode === 'daily'
 let ctx, master, music, effects, noise, waves, timer
 let mode = 'menu', muted = false, step = 0, nextTime = 0, chord = D
 let lastStar = -1
+let district = 0, rushing = false
+
+// Read these on the next eighth note. A change of scenery keeps the current
+// melody and beat intact, even when the camera crosses a district mid-bar.
+function mood(place, rush) {
+  district = place % 3
+  rushing = Boolean(rush)
+}
 
 function gain(output, volume) {
   const node = ctx.createGain()
@@ -71,6 +79,7 @@ function setup(Context) {
   }
   waves = {
     felt: wave(1, 0.4, 0.12, 0.05),
+    pipe: wave(1, 0.055, 0.31, 0.02, 0.07),
     pluck: wave(1, 0.52, 0.24, 0.11, 0.06, 0.03),
     glass: wave(1, 0.23, 0.035, 0.13, 0.02, 0.006),
   }
@@ -123,7 +132,11 @@ function beat(time, tick) {
   const i = step % 6
   const [harmony, line] = tune[bar]
   const [bass, low, mid, high] = harmony
-  const light = !running() || (bar >= 32 && bar < 44)
+  const playing = running() || mode === 'cozy'
+  const forest = playing && district === 1
+  const dawn = playing && district === 2
+  const rush = playing && rushing
+  const light = !running() || forest || (bar >= 32 && bar < 44)
   if (i === 0) {
     chord = harmony
     // Bowed inner voices carry the quieter bridge between the plucks.
@@ -136,8 +149,16 @@ function beat(time, tick) {
     let duration = 1
     while (line[i + duration] === '-') duration++
     const accent = i % 3 === 0 ? 0.22 : 0.16
-    chime(music, time, note, accent, 0.45 + tick * duration * 1.5)
-    if (running() && bar >= 48 && duration > 1) {
+    const length = 0.45 + tick * duration * 1.5
+    if (forest) {
+      tone(music, time, hz(note), accent * 0.9, length, 'pipe', 0.033)
+      if (i === 0) chime(music, time, note + 12, 0.048, 0.38)
+    } else {
+      chime(music, time, note, accent, length)
+    }
+    if (dawn && (duration > 1 || i % 3 === 0)) {
+      tone(music, time, hz(note - 12), 0.135, length * 1.35, 'felt', 0.085)
+    } else if (running() && bar >= 48 && duration > 1) {
       tone(music, time, hz(note - 12), 0.105, tick * duration * 2, 'pluck')
     }
   }
@@ -145,14 +166,19 @@ function beat(time, tick) {
   if (i === 0 || (i === 3 && !light)) {
     tone(music, time, hz(i ? bass + 12 : bass), i ? 0.19 : 0.29, tick * 5, 'felt', 0.012)
   }
-  if (light) {
+  if (rush) {
+    // Trade the off-beats for a rolling harp figure under the pickup sounds.
+    const note = [low, mid, high, low + 12, mid + 12, high][i]
+    tone(music, time, hz(note), 0.12, tick * 2.8, 'pluck')
+    tone(music, time + tick * 0.5, hz(note + 12), 0.044, tick * 1.4, 'felt')
+  } else if (light) {
     const note = [low, mid, high, low + 12, high, mid][i]
     tone(music, time, hz(note), 0.096, tick * 4, 'pluck')
   } else if (i === 1 || i === 4 || (i === 5 && bar % 4 === 3)) {
     tone(music, time, hz(mid), 0.11, tick * 1.9, 'pluck')
     tone(music, time + 0.009, hz(i === 1 ? low : high), 0.1, tick * 1.7, 'pluck')
   }
-  if (!light && i % 3 !== 1) {
+  if ((!light || rush) && i % 3 !== 1) {
     const strength = i % 3 === 0 ? 1 : 0.48
     brush(music, time, strength * 0.078, 0.15, 6900, 4600)
     tone(music, time + 0.014, i ? 3530 : 3170, strength * 0.016, 0.12)
@@ -211,6 +237,7 @@ function scene(name) {
   if (mode === name) return
   if (mode === 'end' && ctx) nextTime = Math.min(nextTime, ctx.currentTime + 0.12)
   mode = name
+  if (mode === 'end' || mode === 'menu') mood(0, false)
   if (mode === 'end' && ctx) nextTime = ctx.currentTime + 1.35
   sync()
 }
@@ -243,18 +270,37 @@ function fx(name, combo = 0) {
       tone(effects, t, hz(b + 12), 0.17, 0.22, 'triangle', 0.013, hz(a))
       ring(c + 12, 0.08, 0.09, 0.48)
       break
+    case 'perfect':
     case 'bell': {
       const notes = [a, b, c, a + 12, b + 12, c + 12, a + 24]
       const index = Math.min(4, Math.max(0, Math.floor(combo) - 1))
-      ring(notes[index], 0, 0.29, 1.25)
-      ring(notes[index + 2], 0.055, 0.16, 0.96)
+      if (name === 'perfect') {
+        tone(effects, t, hz(notes[index] - 12), 0.21, 0.31, 'pluck')
+        flourish(notes.slice(index, index + 3), [0, 0.04, 0.08], 0.2, 0.88)
+      } else {
+        ring(notes[index], 0, 0.27, 1.1)
+        ring(notes[index + 2], 0.055, 0.14, 0.85)
+      }
       break
     }
+    case 'gift': {
+      brush(effects, t, 0.16, 0.17, 1100, 4100)
+      tone(effects, t, hz(a - 12), 0.24, 0.28, 'felt', 0.008, hz(a))
+      flourish([c, a + 12, c + 12], [0.06, 0.115, 0.23], 0.18, 0.82)
+      break
+    }
+    case 'rush':
+      // The third bell already supplies the attack. Open up underneath it.
+      brush(effects, t + 0.06, 0.15, 0.33, 320, 4200)
+      for (const [i, note] of [a - 12, b - 12, c - 12, a].entries()) {
+        tone(effects, t + 0.055 * i, hz(note), 0.13, 0.78, 'felt', 0.032)
+      }
+      break
     case 'star':
-      if (t - lastStar < 0.045) break
+      if (t - lastStar < (rushing ? 0.1 : 0.06)) break
       lastStar = t
-      ring([a, b, c][step % 3] + 12, 0, 0.14, 0.42)
-      ring(a + 24, 0.054, 0.065, 0.29)
+      ring([a, b, c][step % 3] + 12, 0, rushing ? 0.105 : 0.14, 0.42)
+      if (!rushing) ring(a + 24, 0.054, 0.065, 0.29)
       break
     case 'stomp':
       tone(effects, t, 215, 0.34, 0.24, 'felt', 0.002, 62)
@@ -269,6 +315,12 @@ function fx(name, combo = 0) {
     case 'milestone':
       flourish([a, b, c, a + 12], [0, 0.09, 0.18, 0.27], 0.17, 0.8)
       break
+    case 'loss':
+      tone(effects, t, hz(59), 0.18, 0.42, 'pipe', 0.018)
+      tone(effects, t + 0.11, hz(57), 0.17, 0.55, 'pipe', 0.018)
+      tone(effects, t + 0.25, hz(50), 0.22, 0.8, 'felt', 0.025)
+      ring(62, 0.27, 0.14, 0.88)
+      break
     case 'finish':
       flourish([57, 62, 66, 69, 74], [0, 0.13, 0.21, 0.29, 0.5], 0.21, 1.4)
       tone(effects, t + 0.5, hz(50), 0.25, 1.6, 'felt')
@@ -279,4 +331,4 @@ function fx(name, combo = 0) {
   }
 }
 
-export const audio = { start, scene, mute, fx }
+export const audio = { start, scene, mood, mute, fx }

@@ -4,25 +4,24 @@ import {render, burst} from './stage.js'
 import {icon} from './pixel.js'
 import {drawFox} from './fox.js'
 import {audio} from './music.js'
+import { profile, persistent, prior, homeRace, save, results, updateRoute, lesson } from './records.js'
 
 const $ = id => document.getElementById(id)
 const panel = $('panel')
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 const touch = matchMedia('(pointer: coarse)')
 const today = () => new Date().toISOString().slice(0,10)
-const storageKey = 'hearthstep.v1'
-const profile = { stars:0, best:0, muted:false, scarf:0, daily:{}, motion:false }
-let persistent = true
-try {
-  Object.assign(profile, JSON.parse(localStorage.getItem(storageKey)))
-} catch { persistent = false }
 
-function save() {
-  try { localStorage.setItem(storageKey, JSON.stringify(profile)) }
-  catch { persistent = false }
+const wardrobeColors=[...scarves,['Aurora','#59fbc2']]
+function dye() {
+  if(profile.scarf<scarves.length || profile.motion || motion.matches) return wardrobeColors[profile.scarf][1]
+  const green=Math.round(194+57*Math.cos(time*3))
+  const blue=Math.round(195+60*Math.sin(time*3))
+  return '#56'+green.toString(16)+blue.toString(16)
 }
 
 const query = new URLSearchParams(location.search)
+const courseVersion=query.get('v')==='2' || query.get('ghost')?.startsWith('2_') ? 2 : 1
 const challengeSeed = query.get('route') || ''
 const challenge = /^[a-z0-9]{6}$|^\d{4}-\d{2}-\d{2}$/i.test(challengeSeed)
   ? { seed:challengeSeed, mode:challengeSeed.includes('-')?'daily':'play',
@@ -31,7 +30,7 @@ const challenge = /^[a-z0-9]{6}$|^\d{4}-\d{2}-\d{2}$/i.test(challengeSeed)
 let state = 'home', run, bank, time = 0, last = performance.now(), accumulated = 0
 let bannerUntil = 0, frameTime = 0, flashUntil = 0, endTime = 0, challengeRun = false
 let tick = 0, presses = []
-let resumeTime = 0, lastLives = -1, panelType = ''
+let resumeTime = 0, lastLives = -1, recordRace
 const action = (name, label, cls='') => `<button data-do="${name}" class="${cls}">${label}</button>`
 const mark = name => `<i data-icon="${name}"></i>`
 const row = (...children) => `<div class="row">${children.join('')}</div>`
@@ -47,21 +46,41 @@ function announce(text, duration=1.7) {
 }
 
 function feedback(type,x,y,n) {
-  if(type === 'milestone') {
+  if(type==='milestone') {
     announce(districts[n%3])
-  } else if(type === 'star') {
-    profile.stars = bank+n
-    const unlock = scarves.find(s => s[2]===profile.stars)
-    if (unlock) {
+  } else if(type==='star') {
+    profile.stars=bank+n
+    const unlock=scarves.find(s=>s[2]===profile.stars)
+    if(unlock) {
       announce(unlock[0]+' scarf unlocked!')
       audio.fx('unlock')
       save()
     }
+  } else if(type==='gift') {
+    if(run.daily) {
+      const i=run.prizes.length-1
+      const fresh=!run.banked[i]
+      run.banked[i]=true
+      if(fresh) {
+        const earned=profile.aurora
+        updateRoute(run,presses,false)
+        save()
+        if(!earned && profile.aurora) {
+          run.unlocked=true
+          audio.fx('unlock')
+        }
+        announce(run.unlocked?'Aurora scarf unlocked!':run.banked.filter(Boolean).length+'/9 gifts   +500',1)
+      } else announce('Gift   +500',.85)
+    } else announce('Gift '+n+'   +500',.85)
+  } else if(type==='bell'||type==='perfect') {
+    if(n>profile.chain && n>=4 && !run.celebrated && !run.cozy) {
+      run.celebrated=true
+      announce('Best chain!  ×'+n,1)
+    }
   } else if(type==='hurt') {
     flashUntil=run.t+.26
     announce(run.hearts?'−1  heart':'',.9)
-  } else if(type==='rescue' && run.cozy) announce('Soft landing',.8)
-  else if(type==='heart') announce('Heart collected',.85)
+  } else if(type==='heart') announce('Heart collected',.85)
   audio.fx(type==='heart'?'unlock':type,n)
   burst(type,x,y,n)
 }
@@ -79,30 +98,45 @@ function setView(next) {
   $('hud').hidden=state==='home'
   document.body.classList.toggle('running',state!=='home')
   if(panel.open) panel.close()
-  panelType=''
   if (state==='home') {
     run=null
+    recordRace=homeRace(today())
+    $('trophy').hidden=!!recordRace
+    $('raceLabel').parentElement.hidden=!recordRace
+    if(recordRace) {
+      $('raceLabel').textContent=(recordRace.mode==='play'?'Race best  ':'Race daily  ')+format(prior(recordRace).score)
+    }
     $('best').textContent=format(profile.best)
+    const found=profile.routes['2-daily-'+today()]?.gifts.filter(Boolean).length
+    $('dayCount').textContent=found?found+'/9':''
   }
   audio.scene(state==='home'?'menu':state==='running'?run.mode:state)
 }
 
-function start(mode, seed, fromFriend=false) {
+function start(mode, seed, fromFriend=false, version=2) {
   const code=seed || (mode==='daily' ? today() : Math.floor(Math.random()*36**6).toString(36).padStart(6,'0'))
   bank=profile.stars
-  run=new Run(code,mode,feedback)
+  run=new Run(code,mode,feedback,version)
   tick=0
   presses=[]
-  if(fromFriend) run.ghost=ghostFor(code,mode,query.get('ghost'))
+  const previous=prior(run)
+  run.banked=previous.gifts.slice()
+  run.beganWith=run.banked.slice()
+  run.ghost=ghostFor(code,mode,fromFriend ? query.get('ghost') : previous.token)
+  run.hideGhost=profile.hideGhost
+  if(!previous.finished && previous.distance) run.marker=previous.distance*10
   challengeRun=fromFriend
   setView('running')
   last=performance.now()
   accumulated=bannerUntil=flashUntil=resumeTime=0
   lastLives=-1
   $('progress').hidden=!run.daily
-  if(run.daily) announce('720 m'+(bestFor(run)?'   ·   Best '+format(bestFor(run)):'   ·   Daily Run'),1.8)
-  if(run.cozy) announce('Cozy   ·   Unlimited lives',1.7)
+  $('giftCount').hidden=version===1
+  $('banner').textContent=''
   if(fromFriend) announce('Beat '+format(challenge.score)+' points',2)
+  else if(run.ghost && !run.hideGhost) announce('Your ghost   ·   '+format(previous.score),1.55)
+  else if(run.daily) announce('720 m   ·   Find 9 gifts',1.8)
+  else if(run.cozy) announce('Cozy   ·   Unlimited lives',1.7)
   updateHud()
 }
 
@@ -122,22 +156,36 @@ function updateHud() {
     if(r.cozy) $('lives').append('∞')
     $('lives').setAttribute('aria-label',r.cozy?'Unlimited lives':r.hearts+' lives')
   }
+  audio.mood(r.leg,r.rush>0)
+  if(r.version===2) labelText('presents',r.daily ? r.banked.filter(Boolean).length+'/9' : r.gifts)
   const label=touch.matches?'Tap':'Space'
+  const target=r.target
+  const nearGift=r.items.find(i=>!i.gone && i.type==='gift' && i.x>r.x && i.x-r.x<260)
+  const lessonOpen=r.bells<2 && r.t<5
   let hint=''
-  if(r.t<3.2 && r.bells===0) {
-    hint=r.floor||r.coyote>0 ? label+' to jump' : r.airStep?'Again to dash':''
-  } else if (r.bells && r.t<4.6) hint='Bells refill your dash!'
-  else if (r.t < 7 && r.t>4) hint='Stomp or dash through coal'
-  else if (r.rush>0) hint='Star rush  ×2   '+Math.ceil(r.rush)+'s'
-  else if (r.chain>0) hint='Bell chain  ×'+r.chain
-  else if (challengeRun) hint='Target   '+format(challenge.score)
+  r.cue=''
+  if(r.saveWindow) r.cue='Dash!'
+  else if(r.floor && r.x>129 && r.x<239) r.cue='Jump!'
+  else if(target && lessonOpen && !r.gold) r.cue='Dash!'
+  if(r.rush>0) hint='Star rush   ×2   '+Math.ceil(r.rush)+'s'
+  else if(nearGift?.low && !r.banked[nearGift.index] && r.x<nearGift.x-75) hint='Stay low for the gift'
+  else if(lessonOpen && r.floor) hint=label+' to jump'
+  else if(lessonOpen && r.airStep) hint=r.bells?'Bell charged! Dash again':'Again to dash'
+  else if(r.version>1 && !r.perfects && r.bells>1 && r.t<14) hint='Dash on gold   +150'
+  else if(challengeRun) hint='Target   '+format(challenge.score)
+  else if(r.ghost && !r.hideGhost) {
+    const diff=r.score-r.ghost.run.score
+    hint='Ghost   '+(diff>0?'+':'')+format(diff)
+  }
+  labelText('combo',r.chain ? '×'+r.chain+'  '+(r.chain===1?'bell':'bells') : '')
   labelText('hint',hint)
+  $('hint').classList.toggle('rush',r.rush>0)
   if(r.t>bannerUntil) labelText('banner','')
+
   $('stage').style.backgroundColor=r.t<flashUntil?'#ff244226':''
 }
 
-function modal(type,title,html,close=true) {
-  panelType=type
+function modal(title,html,close=true) {
   const exit=close?'<button class="square" aria-label="Close" data-do="close">'+mark('close')+'</button>':''
   panel.innerHTML=`<div class="panel"><h2 id="heading">${title}</h2>${html}${exit}</div>`
   icons()
@@ -148,29 +196,31 @@ function modal(type,title,html,close=true) {
   primary?.focus({preventScroll:true})
 }
 function help() {
-  modal('help','How to play',`
-    <p>Run across the rooftops on Christmas Eve. Jump the gaps and collect stars for new scarves.</p>
-    <p><b>${touch.matches?'Tap':'Click or press Space'}</b> to jump.<br>Do it again in the air to dash.</p>
-    <p class="line">${mark('bell')}Bells bounce you and refill your dash. Chain three before landing for a star rush.</p>
-    <p class="line">${mark('coal')}Stomp or dash through coal. Miss a jump or run into coal and lose a heart.</p>
+  modal('How to play',`
+    <p><b>${touch.matches?'Tap':'Click or press Space'}</b> to jump. Again to dash.<br>Stomp or dash through coal.</p>
+    <p class="line">${mark('bell')}Bells refill your dash. Aim for the gold flash to earn 150 extra points.</p>
+    <p class="line">${mark('star')}Link three bells in the air to smash coal and pull in double-value stars. Watch the gaps!</p>
+    <p class="line">${mark('gift')}Hunt nine gifts on a Daily Run to earn the Aurora scarf. Finds carry over on retries.</p>
     <p class="line">${mark('moon')}Try Cozy for slower runs and endless lives.</p>
     ${motion.matches?'Reduced motion is on':action('motion',(profile.motion?'Reduced':'Full')+' motion')}
     ${action('play','Play','ruby')}`)
 }
+
 function wardrobe() {
-  const options=scarves.map(([name,color,cost],i)=>{
-    const locked=profile.stars<cost
-    return `<button data-do="wear" data-index="${i}" aria-pressed="${i===profile.scarf}" ${locked?'disabled':''}>
+  const options=wardrobeColors.map(([name,color,cost],i)=>{
+    const special=i===scarves.length
+    const locked=special?!profile.aurora:profile.stars<cost
+    return `<button data-do="wear" class="${special?'aurora':''}" data-index="${i}" aria-pressed="${i===profile.scarf}" ${locked?'disabled':''}>
       <canvas width="15" height="15" data-dye="${color}"></canvas>
-      ${locked?cost+' stars':name}</button>`
+      ${locked?(special?'9 daily gifts • Aurora':cost+' stars'):name}</button>`
   })
-  modal('wardrobe','Scarves',`
+  modal('Scarves',`
     <canvas id="preview" width="54" height="42"></canvas>
-    <p><b>${scarves[profile.scarf][0]}</b>  ·  ${format(profile.stars)} stars</p>
+    <p><b>${wardrobeColors[profile.scarf][0]}</b>  ·  ${format(profile.stars)} stars</p>
     <div id="colors">${options.join('')}</div>
     <p>${persistent?'Keep collecting stars to unlock colors.':'Progress lasts until you close this page.'}</p>
     ${action('close','Done','ruby')}`)
-  drawFox($('preview').getContext('2d'),33,40,.7,'idle',scarves[profile.scarf][1])
+  drawFox($('preview').getContext('2d'),33,40,.7,'idle',dye())
   for(const el of panel.querySelectorAll('[data-dye]')) {
     const ctx=el.getContext('2d')
     ctx.drawImage(icon('scarf'),0,0)
@@ -184,9 +234,12 @@ function pause() {
   if(state!=='running') return
   save()
   setView('pause')
-  modal('pause','Paused',`
+  modal('Paused',`
     <p>${districts[run.leg%3]}  ·  ${run.meters} m</p>
     <p>${touch.matches?'Tap':'Space'} to jump. Again to dash.<br>Ring a bell to refill your dash.</p>
+    ${profile.chain && !run.cozy?'<p>Personal bests   ·   '+profile.farthest+' m   ·   ×'+profile.chain+' chain</p>':''}
+    ${run.ghost?action('ghost',run.hideGhost?'Show ghost':'Hide ghost'):''}
+    ${run.cozy?action('endCozy','Finish run'):''}
     ${action('resume','Resume','ruby')}
     ${row(action('retry','Restart'),action('home','Home'))}`,false)
 }
@@ -196,41 +249,60 @@ function resume() {
   $('banner').textContent='Ready…'
   bannerUntil=run.t+.02
 }
-function bestFor(r) { return r.daily ? profile.daily[r.seed]||0 : profile.best }
+function giftRow(r) {
+  const count=r.banked.filter(Boolean).length
+  const boxes=Array.from({length:9},(_,i)=>{
+    const found=r.prizes[i] && !r.beganWith[i] ? 'fresh' : r.banked[i] ? 'saved' : 'lost'
+    return '<span class="'+found+'">'+mark('gift')+'</span>'
+  })
+  return `<div class="parcel-row" aria-hidden="true">${boxes.join('')}</div>
+    <div class="goal">${count}/9 gifts • ${r.unlocked?'Aurora unlocked!':count===9?'All gifts found!':'Keep your finds on retry'}</div>`
+}
 
 function finish() {
   endTime=performance.now()
   const r=run
-  const best=bestFor(r)
-  const record=r.score>best
-  if(!r.cozy && record) {
-    if(r.daily) profile.daily[r.seed]=r.score
-    else profile.best=r.score
-  }
-  save()
+  const high=results(r,presses)
   setView('end')
-  $('hint').textContent=$('banner').textContent=''
-  const title=r.done==='finish'?'Dawn reached!':r.daily?'Daily Run':r.cozy?'Cozy Run':'Run complete'
-  const target=challengeRun?challenge.score:best
-  const result=r.cozy?'Stars saved':challengeRun && r.score>target?'Challenge won!':
-    challengeRun && r.score===target?'A tie!':target>=r.score?format(target+1-r.score)+' more to beat '+format(target):
-    record && best?'New best!':'First score!'
+  $('hint').textContent=$('combo').textContent=$('banner').textContent=''
+  $('stage').style.backgroundColor=''
+  const victory=r.done==='finish'
+  const title=victory?'Dawn reached!':r.cozy?'Cozy Run':r.done==='coal'?'Caught by coal':'Missed the roof'
+  const wins=[]
+  if(high.score && high.previous) wins.push('score')
+  if(high.distance && profile.farthest && high.previous) wins.push('distance')
+  if(high.chain && r.maxChain>=2) wins.push('chain')
+  let result=wins.length?'New best '+wins.join(' + ')+'!':high.previous>=r.score?
+    format(high.previous+1-r.score)+' points to beat '+format(high.previous):'First score!'
+  if(r.cozy) result=format(r.stars)+' stars'+(persistent?' saved':'')
+  if(challengeRun) result=r.score>challenge.score?'Challenge won!':r.score===challenge.score?'A tie!':
+    format(challenge.score+1-r.score)+' points to win'
   const next=scarves.find(s=>s[2]>profile.stars)
   const unlocked=scarves.filter(s=>s[2]>bank && s[2]<=profile.stars).at(-1)
   const goal=unlocked?unlocked[0]+' scarf unlocked!':next?
-    (next[2]-profile.stars)+' stars to '+next[0]+' scarf':'All scarves unlocked'
-  const advice=r.done==='fall'?'Dash in midair to stretch a jump.':r.done==='coal'?'Stomp or dash through coal.':''
-  modal('end',title,`
+    (next[2]-profile.stars)+' stars to '+next[0]+' scarf':'All star scarves unlocked'
+  const daily=r.daily && r.version>1
+  const miss=daily && r.nextMiss
+  const clue=miss ? (miss.low?'Stay low':'Follow the bells')+' for the gift at '+miss.at+' m.' : ''
+  const advice=lesson(r) || clue || (r.cozy || r.version===1?'':r.perfects+' perfect dashes. Can you land one more?')
+  const chase=r.ghost || high.route && presses.length>0
+  const retry=r.cozy?'Play again':challengeRun?'Rematch':chase && !r.hideGhost?'Race my ghost':r.daily?'Retry daily':'Try again'
+  const chain=r.maxChain ? '×'+r.maxChain+' chain' : 'No chain'
+  modal(title,`
     <div class="stat">${format(r.score)}</div><b>${result}</b>
-    <p>${r.meters}${r.daily?' / 720':''} m   ·   ${r.stars} stars   ·   ${r.maxChain>1?'Best chain ×'+r.maxChain:r.bells+' '+(r.bells===1?'bell':'bells')}</p>
-    ${advice?'<p>'+advice+'</p>':''}
-    <div class="track"><span style="width:${next?profile.stars/next[2]*100:100}%"></span></div>
-    <div>${goal}</div>
-    ${action('retry',r.daily?'Retry daily':'Try again','ruby')}
+    <div class="summary">
+      <span>${r.meters}${r.daily?' / 720':''} m</span>
+      <span>${chain}</span>
+      <span>${r.version===1 ? r.bells+' bells':r.perfects+' perfect'}</span>
+    </div>
+    ${advice?'<p class="lesson">'+advice+'</p>':''}
+    ${daily?giftRow(r):`<div class="track"><span style="width:${next?profile.stars/next[2]*100:100}%"></span></div><div class="goal">${goal}</div>`}
+    ${!victory && clue?'<div class="clue">'+clue+'</div>':''}
+    ${action('retry',retry,'ruby')}
     ${row(...(r.cozy?[]:[action('share','Copy race link')]),action('home','Home'))}
     <div id="shared" role="status"></div>`,false)
-  if(record || r.done==='finish') audio.fx('finish')
-  if(r.done==='finish' && !motion.matches && !profile.motion) {
+  if(!r.cozy) audio.fx(victory?'finish':'loss')
+  if(victory && !motion.matches && !profile.motion) {
     const box=panel.querySelector('.panel')
     for(let j=0;j<28;j++) {
       const spark=icon('star')
@@ -241,11 +313,13 @@ function finish() {
     }
   }
 }
+
 async function share() {
   const url=new URL(location.pathname, location.origin)
   url.searchParams.set('route',run.seed)
   url.searchParams.set('beat',run.score)
-  const replay=encodeReplay(presses)
+  url.searchParams.set('v',run.version)
+  const replay=encodeReplay(presses,run.version)
   if(replay) url.searchParams.set('ghost',replay)
   const output=$('shared')
   try {
@@ -281,8 +355,14 @@ document.addEventListener('click',event=>{
   audio.fx('tap')
   switch(cmd) {
     case 'play': case 'daily': case 'cozy': start(cmd); break
-    case 'retry': start(run.mode,run.seed,challengeRun); break
-    case 'accept': start(challenge.mode,challenge.seed,true); break
+    case 'record':
+      if(recordRace) {
+        profile.hideGhost=false
+        start(recordRace.mode,recordRace.seed,false,recordRace.version)
+      }
+      break
+    case 'retry': start(run.mode,run.seed,challengeRun,run.version); break
+    case 'accept': start(challenge.mode,challenge.seed,true,courseVersion); break
     case 'share': share(); break
     case 'close': dismiss(); break
     case 'help': help(); break
@@ -295,6 +375,12 @@ document.addEventListener('click',event=>{
       panel.querySelector('[aria-pressed=true]').focus({preventScroll:true})
       break
     case 'pause': pause(); break
+    case 'endCozy': run.done='cozy'; finish(); break
+    case 'ghost':
+      profile.hideGhost=run.hideGhost=!run.hideGhost
+      button.textContent=run.hideGhost?'Show ghost':'Hide ghost'
+      save()
+      break
     case 'resume': resume(); break
     case 'home': save(); setView('home'); break
   }
@@ -325,7 +411,7 @@ document.addEventListener('keydown',e=>{
   e.preventDefault()
   if(state==='running') leap()
   else if(state==='home'){audio.start();start('play')}
-  else if(state==='end' && performance.now()-endTime>360) start(run.mode,run.seed,challengeRun)
+  else if(state==='end' && performance.now()-endTime>360) start(run.mode,run.seed,challengeRun,run.version)
 })
 window.addEventListener('blur',pause)
 document.addEventListener('visibilitychange',()=>{if(document.hidden) pause()})
@@ -339,7 +425,10 @@ function frame(now) {
   if(state==='running') {
     if(resumeTime>0) resumeTime-=dt
     else {
-      accumulated+=dt
+      // Briefly stretch a last-chance save. Ghosts and the player advance
+      // on the same simulation clock, even during this slowdown.
+      const rescue=run.saveWindow && !profile.motion && !motion.matches
+      accumulated+=dt*(rescue?.65:1)
       while(accumulated>=STEP && !run.done) {
         run.step()
         run.ghost?.step()
@@ -350,7 +439,7 @@ function frame(now) {
       if(run.done) finish()
     }
   }
-  render(run,scarves[profile.scarf][1],time,frameTime,motion.matches||profile.motion)
+  render(run,dye(),time,frameTime,motion.matches||profile.motion)
   requestAnimationFrame(frame)
 }
 icons()
@@ -358,10 +447,10 @@ soundControls()
 if(profile.muted) audio.mute(true)
 setView('home')
 if(challenge) {
-  modal('challenge','A challenge!',`<p>${challenge.mode==='daily'?'Daily Run':'Rooftop Run'} · ${challenge.seed}</p>
+  modal('A challenge!',`<p>${challenge.mode==='daily'?'Daily Run':'Rooftop Run'} · ${challenge.seed}</p>
     <p>Beat <b>${format(challenge.score)}</b> points on the same route.</p>
     ${ghostFor(challenge.seed,challenge.mode,query.get('ghost'))?'<p>Race the ghost of your friend’s run.</p>':''}
-    <p>Jump, then dash in the air. Bells refill your dash.</p>
+    <p>${courseVersion===1?'Original course • ':''}Jump, then dash in the air. Bells refill your dash.</p>
     ${action('accept','Take the challenge','ruby')}`)
   history.replaceState(null,'',location.pathname)
 }

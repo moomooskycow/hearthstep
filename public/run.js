@@ -1,3 +1,5 @@
+import { compose } from './course.js'
+
 // Simulation uses seconds and world pixels. Zero is the first roof's snow line.
 export const STEP = 1 / 120
 export const LEG = 2400
@@ -21,7 +23,13 @@ function random(seed) {
 }
 
 export class Run {
-  constructor(seed, mode, emit = () => {}) {
+  constructor(seed, mode, emit = () => {}, version = 2) {
+    this.version = version
+    this.verse = this.gifts = this.perfects = this.rushes = 0
+    this.prizes = []
+    this.lastAction = -Infinity
+    this.lastHurt = null
+    this.nextMiss = null
     this.seed = seed
     this.mode = mode
     this.rand = random(seed)
@@ -32,7 +40,8 @@ export class Run {
     this.stars = this.bells = this.chain = this.maxChain = this.bonus = 0
     this.floor = { x: -300, end: 240, y: 0, id: 0 }
     this.roofs = [this.floor]
-    this.items = [45, 68, 91].map(x => ({ type: 'star', x, y: -17 }))
+    this.items = version===1 ? [45, 68, 91].map(x => ({type:'star',x,y:-17}))
+      : [{type:'star',x:61,y:-47}, {type:'star',x:88,y:-65}, {type:'star',x:116,y:-48}]
     this.airStep = true
     this.generate()
   }
@@ -43,7 +52,25 @@ export class Run {
   get daily() { return this.mode === 'daily' }
   get speed() { return this.cozy ? 103 : 119 + 58 * (1 - Math.exp(-this.x / 5500)) }
 
+  get saveWindow() {
+    if (this.version===1 || this.floor || this.dash || !this.airStep || this.vy<0) return false
+    const next=this.roofs.find(p=>p.end>this.x+10)
+    if(!next || this.x>=next.x-5 || next.x-this.x>=80 ||
+      this.y<=next.y-48 || this.y>=next.y+36) return false
+    // A rising roof can look dangerous while the jump still clears it.
+    // Don't steer a safe landing into a bell over a low gift.
+    const flight=Math.max(0,(next.x-this.x-6)/this.speed)
+    return this.y + this.vy*flight + 285*flight*flight > next.y
+  }
+
+  get gold() {
+    const bell = this.target
+    return !!bell && this.version>1 && bell.x-this.x <= 76 && bell.x-this.x >= 48
+  }
+
   generate() {
+    if(this.version>1) return compose(this)
+    // The original course remains available through pre-update challenge links.
     const pick = n => Math.floor(this.rand() * n)
     const put = (type, x, y) => this.items.push({type, x, y})
     let last = this.roofs.at(-1)
@@ -93,17 +120,28 @@ export class Run {
 
   press() {
     if (this.done) return
+    this.lastAction = this.t
     if (this.floor || this.coyote > 0) {
+      this.takeoff = this.floor ? this.floor.end - this.x : 0
+      this.dashed = false
       this.floor = null
       this.coyote = 0
       this.vy = -255
       this.emit('jump', this.x, this.y)
     } else if (this.airStep && !this.dash) {
       const bell = this.target
-      const dx = bell ? bell.x - this.x : 65
-      const dy = bell ? bell.y + 14 - this.y : -24
+      const dx = bell ? bell.x - this.x : this.version===1 ? 65 : 52
+      // A late dash can pull the fox over a lip, early empty dashes
+      // trade away the second half of the jump.
+      let dy = -24
+      if(bell) dy = bell.y + 14 - this.y
+      else if(this.version>1) {
+        const landing=this.roofs.find(p=>p.end>=this.x+dx)
+        dy = Math.max(-46, Math.min(-12, landing.y - this.y - 9))
+      }
       const duration = Math.max(.085, dx / 510)
-      this.dash = { dx: dx / duration, dy: dy / duration, left: duration }
+      this.dashed = true
+      this.dash = { gold: this.gold && bell, dx: dx / duration, dy: dy / duration, left: duration }
       this.airStep = false
       this.emit('dash', this.x, this.y - 15)
     } else this.buffer = .105
@@ -118,7 +156,11 @@ export class Run {
   }
 
   hurt(fell) {
+    const landing = this.roofs.find(p=>p.end>=this.x)
+    this.lastHurt = {fell, at:this.meters, dash:this.dashed, early:this.takeoff>50,
+      short:landing ? Math.ceil((landing.x-this.x)/10) : 0}
     this.chain = 0
+    if(this.version>1) this.rush = 0
     if (!this.cozy && (fell || this.shield <= 0) && this.rush <= 0) {
       this.hearts--
       this.emit('hurt', this.x, this.y - 14)
@@ -140,8 +182,15 @@ export class Run {
   }
 
   collect(i, previous) {
+    if(this.version>1 && i.type!=='coal' && this.t-this.lastAction>2.5) return
     const dx = this.x - i.x, dy = this.y - 14 - i.y
-    if (i.type === 'coal') {
+    if (i.type === 'gift') {
+      if (Math.abs(dx)>23 || Math.abs(dy)>26) return
+      this.gifts++
+      this.prizes[i.index] = true
+      this.bonus += 500
+      this.emit('gift',i.x,i.y,this.gifts)
+    } else if (i.type === 'coal') {
       if (Math.abs(dx) > 17 || this.y < i.y - 9 || this.y > i.y + 25) return
       if (this.dash || this.rush > 0 || (this.vy >= 0 && previous <= i.y + 1)) {
         if (!this.dash) this.bounce()
@@ -149,14 +198,24 @@ export class Run {
         this.emit('stomp', i.x, i.y)
       } else if (this.shield <= 0) this.hurt(false)
     } else if (i.type === 'bell') {
-      if (dx ** 2 + dy ** 2 > 22 ** 2) return
+      const radius=this.version===1 || this.dash ? 22 : 16
+      if (dx ** 2 + dy ** 2 > radius ** 2) return
+      const perfect=this.dash?.gold===i
       this.bounce()
       this.bells++
       this.chain++
       this.maxChain = Math.max(this.chain, this.maxChain)
       this.bonus += 50 * Math.min(8, this.chain)
-      if (this.chain % 3 === 0) this.rush = 3.5
-      this.emit('bell', i.x, i.y, this.chain)
+      if(perfect) {
+        this.perfects++
+        this.bonus+=150
+      }
+      this.emit(perfect?'perfect':'bell', i.x, i.y, this.chain)
+      if (this.chain % 3 === 0) {
+        this.rush = this.version===1 ? 3.5 : 2.2
+        this.rushes++
+        this.emit('rush',i.x,i.y,this.chain)
+      }
     } else if (i.type === 'heart') {
       if (Math.hypot(dx, dy) > 23) return
       if (this.hearts < 3) this.hearts++
@@ -195,6 +254,8 @@ export class Run {
       this.x += dt * speed
       if (this.floor && this.x > this.floor.end + 4) {
         this.floor = null
+        this.takeoff = 0
+        this.dashed = false
         this.coyote = .102
       }
       if (!this.floor) {
@@ -215,7 +276,13 @@ export class Run {
     this.lead = Math.max(0, Math.min(102, this.lead * Math.exp(-dt * 3.6)))
     for (const i of this.items) {
       if (i.hover !== undefined) i.y = i.hover - 10 - 10 * Math.cos(this.t * 4 + i.x)
-      if (!i.gone && Math.abs(i.x - this.x) < 108) this.collect(i, previous)
+      if (!i.gone && Math.abs(i.x - this.x) < 108) {
+        if(i.type==='gift' && this.x > i.x+23) {
+          this.prizes[i.index] = false
+          if(!this.banked?.[i.index]) this.nextMiss ??= {low:i.low, at:Math.round(i.x/10), index:i.index}
+          i.gone=true
+        } else this.collect(i, previous)
+      }
       if (this.done) return
     }
     if (this.y > 76) this.hurt(true)
