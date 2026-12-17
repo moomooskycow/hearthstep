@@ -1,46 +1,25 @@
-# Wrap-It-Up 🎄🎮
+# Hearthstep
 
-**A wintery 2D sidescroller platformer with endless fun.**
+[A Christmas rooftop run](https://hearthstep.mistystep.io/) from Misty Step. A little fox races from Belltown through Evergreen Wood to Dawnspire before Christmas morning.
 
-Jump between platforms, collect points, stomp enemies, and avoid falling to your doom in this Mario-esque holiday-themed adventure. As you progress, the challenge intensifies, with faster enemies, trickier platforms, and more obstacles to keep you on your toes.
+![The snowy village in Hearthstep](public/art/card.png)
 
-## Technologies
+Tap, click, or press Space to jump. Press again to dash. A cyan frame marks a bell within reach. Ring it to bounce and regain your dash. Chain three bells before landing for a star rush that pulls in stars and doubles their value. Stomp coal or dash through it. Escape or P pauses.
 
-- Raw JavaScript and HTML5 Canvas
-- Audio assets generated using Suno (music) and Eleven Labs (sound effects)
-- Visual assets pulled from Open Game Art
-- Classic arcade-style leaderboard stored locally in the browser
+- **Play** starts a fresh endless route. Retry repeats the route.
+- **Daily Run** is a 720 m sprint on the same course for everyone, changing at midnight UTC.
+- **Cozy** slows the pace, removes the life limit and still earns scarves.
+- **Share run** sends a route, score and compact input replay. A friend can race your ghost with no account. Overlong runs share the course and target alone. Comparisons are for fun and scores are unverified.
+- Stars unlock scarves automatically. Records, cosmetics and settings live in this browser. Clearing site data resets them.
 
-## Features
+## Development
 
-- Endless gameplay that gets harder the longer you survive
-- Dynamic difficulty with more enemies, faster platforms, and increasing chaos as you progress
-- Local arcade-style leaderboard where you can enter your name and show off your high scores
-- Festive vibes with snowflakes, candy canes, and a cozy holiday soundtrack
+Serve the static site with `python3 -m http.server 8080 --directory public` and open http://localhost:8080. No build or package install. Use Node 24 and `node --test tests/*.test.mjs` for simulation and replay tests. Run `wrangler deploy` with the appropriate Cloudflare account to publish the static assets.
 
-## How to Play
-
-- Use arrow keys or WASD to move
-  - Left/Right: Move left and right
-  - Space: Jump
-- Collect candy canes to earn points
-- Grab health packs to stay alive
-- Jump on enemies to defeat them
-- Avoid falling off platforms
+The simulation runs at 120 fixed ticks per second independent of display refresh. The route generator and the music and rendering layers share no random state. For changes to physics or generation, update the replay version and its compatibility tests.
 
 ## Credits
 
-- OpenAI o1 generated most of the code
-- Music generated using Suno
-- Sound effects created with Eleven Labs
-- Sprites pulled from Open Game Art
+A ground-up successor to Wrap-It-Up. The original game is preserved in Git at `8822710`. The artwork combines generated title and landscape illustrations with code-drawn animated sprites, weather, lights, rooftops and effects. Music and effects are synthesized in the browser. [Jersey 10](public/art/OFL.txt) is distributed under the SIL Open Font License. Code is MIT licensed.
 
-## License
-
-Open source under the MIT License.
-
-## Contribute
-
-Open an issue or submit a pull request at https://github.com/phrazzld/wrap-it-up.
-
-Happy Holidays, and happy wrapping! 🎁
+[Meta Alchemist’s essay on long-lived games](https://x.com/meta_alchemist/status/2133105347426455698) informed the timing, the layered goals and the shared-route challenge.
