@@ -26,7 +26,11 @@ function random(seed) {
 export class Run {
   constructor(seed, mode, emit = () => {}, version = 2) {
     this.version = version
-    this.night = version===3
+    this.practice = mode==='practice'
+    this.night = version===3 || (version>=4 && mode!=='daily')
+    this.strict = version>=4 && mode!=='cozy'
+    this.falling = false
+    this.wideCount = 0
     this.delivered = this.streak = this.longest = this.express = 0
     this.charge = this.diveStomps = this.charms = this.encounters = 0
     this.wyrm = null
@@ -58,15 +62,24 @@ export class Run {
   get meters() { return Math.floor(this.x / 10) }
   get cozy() { return this.mode === 'cozy' }
   get daily() { return this.mode === 'daily' }
-  get speed() { return this.cozy ? 103 : 119 + 58 * (1 - Math.exp(-this.x / 5500)) }
+  get speed() {
+    if(this.cozy) return 103
+    if(this.practice) return 146
+    const extra=this.strict && this.night ? Math.min(24,Math.floor(this.leg/3)*8) : 0
+    return 119+extra+58*(1-Math.exp(-this.x/5500))
+  }
+  get crossing() {
+    if(!this.strict || this.falling || this.dive || this.flight) return null
+    return this.roofs.find(p=>p.wide && this.x>=p.edge-150 && this.x<p.x-4)
+  }
 
   get airBonus() { return this.night && this.chain>=5 ? 3500+2000*(this.chain-5) : 0 }
   get cost() { return this.cozy ? 3 : Math.min(5,3+this.flights) }
   get chimney() { return this.night ? chimney(this) : null }
-  down() { if(this.night) descend(this) }
+  down() { if(this.night && !this.falling && !this.practice) descend(this) }
 
   get saveWindow() {
-    if(this.flight || this.dive) return false
+    if(this.flight || this.dive || this.falling) return false
     if (this.version===1 || this.floor || this.dash || !this.airStep || this.vy<0) return false
     const next=this.roofs.find(p=>p.end>this.x+10)
     if(!next || this.x>=next.x-5 || next.x-this.x>=80 ||
@@ -128,15 +141,16 @@ export class Run {
 
   // A dashed bell catches the player. The same range drives the target reticle.
   get target() {
-    if (this.floor || this.dash || this.flight || this.dive || !this.airStep) return null
+    if (this.falling || this.floor || this.dash || this.flight || this.dive || !this.airStep) return null
     return this.items.find(i => i.type === 'bell' && !i.gone &&
       i.x > this.x && i.x - this.x < 116 && Math.abs(i.y - this.y + 17) < 77) ?? null
   }
 
   press() {
     if (this.done) return
-    if(this.dive) return
+    if(this.dive || this.falling) return
     this.lastAction = this.t
+    this.walked=false
     if(this.flight) {
       this.vy=-235
       this.emit('flap',this.x,this.y)
@@ -156,6 +170,7 @@ export class Run {
       // trade away the second half of the jump.
       let dy = -24
       if(bell) dy = bell.y + 14 - this.y
+      else if(this.strict) dy = -18
       else if(this.version>1) {
         const landing=this.roofs.find(p=>p.end>=this.x+dx)
         dy = Math.max(-46, Math.min(-12, landing.y - this.y - 9))
@@ -163,9 +178,10 @@ export class Run {
       const duration = Math.max(.085, dx / 510)
       this.dashed = true
       this.dash = { gold: this.gold && bell, dx: dx / duration, dy: dy / duration, left: duration }
+      if(this.wyrm && bell) this.dash.timing=dx>76?'Early':'Late'
       this.airStep = false
       this.emit('dash', this.x, this.y - 15)
-    } else this.buffer = .105
+    } else if(!this.strict || (this.vy>0 && !this.dash)) this.buffer = .105
   }
 
   bounce() {
@@ -185,6 +201,17 @@ export class Run {
       short:landing ? Math.ceil((landing.x-this.x)/10) : 0}
     this.chain = 0
     if(this.version>1) this.rush = 0
+    if(fell && this.strict) {
+      // Hearts absorb hits. A missed roof is irreversible. Freeze horizontal
+      // position so falling can't collect a pickup or earn extra metres.
+      this.falling=true
+      this.lastHurt.walked=this.walked
+      this.lastHurt.wide=landing?.wide
+      this.shield=this.buffer=this.coyote=0
+      this.vy=Math.max(90,Math.min(190,this.vy))
+      this.emit('drop',this.x,this.y)
+      return
+    }
     if (!this.cozy && (fell || this.shield <= 0) && this.rush <= 0) {
       this.hearts--
       this.emit('hurt', this.x, this.y - 14)
@@ -227,6 +254,10 @@ export class Run {
       const radius=this.version===1 || this.dash ? 22 : 16
       if (dx ** 2 + dy ** 2 > radius ** 2) return
       const perfect=this.dash?.gold===i
+      if(!perfect && this.wyrm && !this.wyrm.resolved) {
+        this.wyrm.miss=this.t
+        this.wyrm.reason=this.dash?.timing || 'No dash'
+      }
       this.bounce()
       this.bells++
       this.chain++
@@ -237,10 +268,13 @@ export class Run {
         if(this.wyrm && !this.wyrm.resolved) {
           const dragon=this.wyrm
           dragon.hits++
+          dragon.origin={x:i.x,y:i.y}
           dragon.flash=this.t
           if(dragon.hits===dragon.need) {
             dragon.resolved=this.t
+            if(this.practice) this.done='charmed'
             this.charms++
+            this.beforeCharm=this.hearts
             this.hearts=Math.min(3,this.hearts+1)
             this.bonus+=2500
             this.emit('charm',i.x,i.y,this.charms)
@@ -270,6 +304,12 @@ export class Run {
 
   step(dt = STEP) {
     if (this.done) return
+    if(this.falling) {
+      this.t+=dt
+      this.y+=(this.vy+=dt*630)*dt
+      if(this.y>=83) this.done='fall'
+      return
+    }
     const previous = this.y, before = this.x
     this.t += dt
     this.shield = Math.max(0, this.shield - dt)
@@ -295,6 +335,7 @@ export class Run {
         this.floor = null
         this.takeoff = 0
         this.dashed = false
+        this.walked = true
         this.coyote = .102
       }
       if (!this.floor) {
@@ -314,7 +355,16 @@ export class Run {
       }
     }
     this.lead = Math.max(0, Math.min(102, this.lead * Math.exp(-dt * 3.6)))
+    if(this.strict && !this.floor && !this.flight && !this.dive && !this.dash &&
+      this.vy>0 && this.coyote<=0) {
+      const next=this.roofs.find(p=>p.end+4>=this.x)
+      if(next && this.y>next.y+1 && (this.x>=next.x-6 || this.y>next.y+12)) {
+        this.hurt(true)
+        return
+      }
+    }
     if(this.night) updateNight(this,this.x-before)
+    if(this.done) return
     for (const i of this.items) {
       if(i.roll) {
         i.x=i.roll+32*Math.sin(this.t*3+i.roll)

@@ -190,7 +190,7 @@ export function sleigh(c,x,y,t,scarf,reduced) {
 
 // The wyrm follows a travelling wave. Fins and belly plates follow each
 // vertebra, and the face stays outside the player's jump corridor.
-export function wyrm(c,w,h,r,t,reduced) {
+export function wyrm(c,w,h,r,t,reduced,camera,base) {
   const {rect,line,star}=paint(c)
   const d=r.wyrm, phase=reduced ? 0 : t
   const warm=!!d.resolved
@@ -203,6 +203,14 @@ export function wyrm(c,w,h,r,t,reduced) {
   const px=round(w*(w<380?.65:.655)+94*enter+Math.cos(phase*1.55)*9)
   const py=round(h*(w<380?.36:.17)+Math.sin(phase*2.7)*5-leave*115)
   c.save()
+  if(d.origin && r.t-d.flash<.34 && !reduced) {
+    const progress=(r.t-d.flash)/.34
+    const x=d.origin.x-camera, y=base+d.origin.y
+    for(let j=0;j<10;j++) {
+      const f=Math.max(0,progress-.021*j)
+      star(x+(px-15-x)*f,y+(py-y)*f-Math.sin(Math.PI*f)*27,j<2?4:1,amber)
+    }
+  }
   c.translate(px,py)
   if(w<370) c.scale(.86,.86)
   for(let j=26;j>=0;j--){

@@ -26,7 +26,7 @@ export function goal(profile) {
 }
 
 export function track(r,profile) {
-  if(!r.night) return []
+  if(!r.night || r.practice) return []
   const newly=[]
   quests.forEach(([, ,key,need],i)=>{
     if(r.cozy && i>=6) return

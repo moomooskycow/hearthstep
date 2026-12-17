@@ -27,3 +27,11 @@ Give twelve feats a place in a village that remembers what the player did. Let t
 Build toward a climax on the approach to Christmas morning. A Frost Wyrm sweeps over Dawnspire in Play at 480 m and returns each circuit. Charm it with perfect dashes before it passes. A successful encounter restores a heart and pays a score bounty. The chase pauses for flights. Leave Cozy relaxed.
 
 An expert can pass a chimney to build a longer air chain. Deliver with five or more linked bells for an escalating bonus. Landing normally loses that chance. A steady delivery route and a riskier high route should both be competitive.
+
+## Committed jumps
+
+New Play and Daily runs end on the first missed roof, even in a rush or after taking a hit. Allow a short grace period for a late jump and a deliberate midair dash before missing. Remove automatic rescues and automatic slow motion from these runs. Hearts absorb hits from coal and failed Frost Wyrm encounters. Cozy keeps unlimited rescues. Preserve earlier race links under labeled classic rules, saved gifts and cosmetics.
+
+Teach a new problem each district. Learn delivery timing on the first roofs. In Evergreen Wood, cross marked long gaps by dashing to a bell. In Dawnspire, charm the Frost Wyrm by timing dashes on gold. On later circuits, link multiple bells to clear the widest spans and earn more gold hits per encounter. Make every obstacle readable before takeoff. Show the next challenge and let players retry immediately.
+
+Offer a separate Wyrm practice run from Help. Use the actual bell timing with no stakes for records or unlocks. Show how to land a hit, how many remain, how far until the encounter ends, and the reward or heart at stake.

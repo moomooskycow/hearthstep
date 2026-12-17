@@ -41,7 +41,7 @@ test('replay preserves tick zero, simultaneous presses and multi-character gaps'
 })
 
 test('invalid, truncated and oversized replays are ignored', () => {
-  for (const token of [null, undefined, '', '4_A', '1_!', '1_g', '1_gA', '1_ggggggB',
+  for (const token of [null, undefined, '', '5_A', '1_!', '1_g', '1_gA', '1_ggggggB',
     '1______fB', '2_g', '2_!', '2_gA', '1_' + 'A'.repeat(1199)]) {
     assert.equal(ghostFor('snow42', 'play', token), null)
   }

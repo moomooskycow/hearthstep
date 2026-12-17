@@ -272,7 +272,7 @@ function race(r, scarf, reduced) {
   village(camera)
   if(r.wyrm && !r.flight) {
     if(!r.wyrm.resolved) box(0,0,w,h,'#2847a333')
-    wyrm(c,w,h,r,time,reduced)
+    wyrm(c,w,h,r,time,reduced,camera,base)
   }
   const stack=r.chimney
   for(const p of r.roofs) {
@@ -295,9 +295,26 @@ function race(r, scarf, reduced) {
       if(!hoop.passed || hoop.hit) wreath(c,hoop.x-camera,base+hoop.y-11,time,hoop.hit)
     }
   }
+  if(!r.flight) for(const p of r.roofs) {
+    if(!p.wide || p.edge-camera>w+30 || p.x-camera<0) continue
+    const prev=r.roofs.find(a=>a.end===p.edge)
+    if(!prev) continue
+    const sx=round(p.edge-camera), sy=round(base+prev.y)
+    glow(sx-16,sy-8,29,'#24ffff80')
+    box(sx-36,sy-18,36,17,ink)
+    for(let i=0;i<3;i++) chevron(sx-25+9*i,sy-10,'#6cffff')
+    box(sx-36,sy-2,36,4,'#7affff')
+    for(let j=10;j<p.x-p.edge-4;j+=12) {
+      box(sx+j,sy+10,3,3,'#80eeff')
+    }
+    box(p.x-camera,base+p.y-1,28,4,'#7affff')
+  }
   const target = r.target
   if(!r.flight) for(const i of r.items) if (!i.gone && i.x>camera-20 && i.x<camera+w+20) {
     item(i,i.x-camera,base+i.y,i===target,i===target && r.gold,r.banked?.[i.index])
+    if(r.wyrm && !r.wyrm.resolved && i===target && r.gold) {
+      sparkle(i.x-camera,base+i.y-23,4,'#ffea47')
+    }
   }
   if(r.daily && FINISH-camera<w+24) {
     const x=FINISH-camera
@@ -377,7 +394,7 @@ function race(r, scarf, reduced) {
     const width=round(c.measureText(r.cue).width)+12
     const cy=Math.max(52,y-54)
     box(x-width/2,cy-8,width,16,ink)
-    c.fillStyle=r.saveWindow?'#8cffff':'#ffec9f'
+    c.fillStyle=r.gold?'#ffdb33':r.saveWindow || target?'#8cffff':'#ffec9f'
     c.fillText(r.cue,x,cy+4)
   }
   for(const p of particles) {
@@ -397,6 +414,7 @@ function race(r, scarf, reduced) {
 }
 
 export function burst(name,x,y,n) {
+  if(name==='frost'||name==='escape'||name==='drop') return
   if (name==='hurt') shake=.23
   const label = name==='ring'?'+350':name==='perfect'?'Perfect! ×'+n:name==='stomp'?'+40':null
   const color = {light:'#7affdb',express:'#ffe776',flight:'#ffd358',ring:'#fff345',sweep:'#93fff4',dive:'#58ffd9',gift:'#ffdd75',perfect:'#fff78b',rush:'#ffe791',star:'#ffdd43',dash:'#55fffd',bell:'#ffe469',hurt:'#ff435a',heart:'#ff6575',stomp:'#ff8c28'}[name] || '#effaff'
@@ -431,7 +449,7 @@ export function render(r,scarf,t,dt,reduced) {
   }
   if(r?.t<.02) particles=[]
   c.clearRect(0,0,w,h)
-  const section = r ? r.leg%3 : 0
+  const section = r?.practice ? 2 : r ? r.leg%3 : 0
   const progress = r ? Math.min(1,(r.x - r.leg * LEG)/170) : 1
   for(let i=0;i<3;i++){
     const el=scenes[i]

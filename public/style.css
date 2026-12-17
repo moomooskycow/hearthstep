@@ -225,3 +225,47 @@ body:has(#hud.night:not([hidden])) #hint {max-width:65%;white-space:normal;text-
  #hud.night #banner {top:auto;bottom:14%}
  #hud.night.flying #banner {top:auto;bottom:14%}
 }
+
+/* During the encounter the objective takes the place of score and combo. */
+#hud.frost .points,#hud.training .points,#hud.training #lives{display:none}
+#wyrmHud{
+  position:absolute;left:50%;top:max(.57rem,env(safe-area-inset-top));transform:translateX(-50%);
+  width:9.3rem;background:#090f36ed;border:2px solid #84dfff;
+  box-shadow:0 3px #0a1034,inset 0 0 0 2px #22376b;
+  text-align:center;line-height:1;padding:.28rem .4rem .35rem;color:#fffcdf
+}
+.wyrm-name{font-size:1.15rem;color:#9bf4ff}
+#marks,.lessonBells,.drill{display:flex;align-items:center;justify-content:center}
+#marks{gap:.45em;margin:.2em auto}
+#marks canvas{width:1.14em;height:1.14em}
+#marks canvas:not(.hit),.lessonBells span:not(.hit){filter:grayscale(1) brightness(.72)}
+#marks .hit,.lessonBells .hit{filter:drop-shadow(0 0 4px #ffc12a)}
+#rangeText{font-size:1rem;letter-spacing:.02em}
+.range{height:4px;background:#344375;margin:.17em 0 .24em}
+#remaining{height:100%;background:#7ff9ff}
+.panel .drill{gap:.6em;margin:1.4em 0;color:#b9faff}
+.drill canvas{width:1.5em;outline:2px solid #5ffaff;outline-offset:4px;margin-right:.2em}
+.drill canvas:nth-of-type(2){outline-color:#ffdc49;margin-left:.7em;filter:drop-shadow(0 0 5px #ffb80088)}
+.drill span:last-child{color:#ffdc49}
+.panel .stakes{color:#a0eeff}
+.lessonBells{gap:.54em;margin:1.1em 0}
+.lessonBells canvas{width:1.8em}
+.panel [data-do=learn]{color:#9ff5ff;min-height:37px;font-size:1.08rem}
+.panel:has(.stat) [data-do=learn]{margin-top:.35em}
+#hud.frost #hint{color:#fff1ad;border-bottom:3px solid #f9bb3d}
+#hud.training #hint{left:50%;transform:translateX(-50%);max-width:88%}
+#hud.strict #progress{background:#091338}
+#hud.strict #progress:after{content:"";position:absolute;inset:0;background:linear-gradient(to right,transparent 33%,#fff 33% 33.32%,transparent 33.32% 66.5%,#fff 66.5% 66.82%,transparent 66.82%)}
+@media(max-width:550px){
+ #wyrmHud{width:min(42vw,10rem);font-size:.93rem}
+ #hud.frost #banner{top:22%}
+ #hud.training #hint{width:max-content;max-width:90%}
+ #hud.strict #hint{white-space:normal;text-align:center;max-width:62%}
+ #hud.strict.training #hint{max-width:90%}
+}
+@media(orientation:landscape) and (max-height:570px){
+ #wyrmHud{width:12rem;top:.7rem}
+ .panel:has(.drill) p{margin:.45em auto}
+ .panel:has(.drill) .drill{margin:.65em auto}
+ .panel:has(.drill) {padding:.75em 1.3em;font-size:1.14rem}
+}

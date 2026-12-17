@@ -1,4 +1,31 @@
-# Christmas deliveries
+# One missed roof ends the run
+
+I left Play untouched in Chrome on the previous release. The fox went into a gap, lost a heart and reappeared at 30 m. It happened again at 61 m. The jump had very little consequence. With the new rules, leaving Play or Daily untouched ends the first attempt at 26 m. Cozy still rescues every fall. A short window for a manual jump just after stepping off the edge remains.
+
+In the recorded browser run, a well-timed delivery put the fox in position to cross the first marked gap in Evergreen. A sleigh carried it past 480 m, so the wyrm began at 564 m. Three gold dashes at 577, 651 and 663 m earned the charm. A fall at 761 m ended the run at 21,381 points. The inputs came from a script that reads the course and sends jumps and dives through the keyboard handler. The shared ghost reproduces the score. A second test reproduces a 720 m daily finish with all nine gifts.
+
+## Current Play rules
+
+Run `node tests/night.mjs 120 4` on Node 24. Each strategy runs on the same 120 seeds.
+
+| Inputs | Reached 720 m | Mean distance |
+| --- | ---: | ---: |
+| Tap every 250 ms | 0 | 58.6 m |
+| Tap every 500 ms | 0 | 181.3 m |
+| Tap every 650 ms | 0 | 155.1 m |
+| Mix jumps and dives blindly | 0 | 84.7 m |
+| Follow bells and skip all homes | 116 | 715.6 m |
+| Take available deliveries | 120 | 720 m |
+| Take deliveries with variable reaction delays | 118 | 714.7 m |
+| Carry chains past promising homes | 118 | 717.9 m |
+
+A longer run with variable delays on the first 70 seeds reached 720 m 69 times, 1,440 m 54 times and 2,500 m 47 times. These automated players can read coordinates. The results show how mistakes accumulate over successive laps. Real player difficulty and repeat visits remain open questions.
+
+An independent tester using the on-screen cues reached the 240 m change of district, then fell at 249 m and 261 m in two runs. The tester charmed the wyrm in practice at 40 m and spotted a misleading dash prompt after the gold window. The revised cue reads “Wait…”, “Dash now!” and “Late” in sequence. A missed hit is labeled “Last bell” and gives way to the next gold window.
+
+I tested practice failure, retry and a successful charm in headless Chrome at 1280×720 using keyboard and at 390×844, 740×360 and 320×568 using emulated touch. Physical phone controls still need human playtesting.
+
+# Earlier Christmas deliveries with rescues
 
 The most interesting decision is visible at the first chimney. Do you dive now to get closer to a sleigh flight, or stay airborne for another bell? A seven-bell drop paid 8,300 in a browser run. On many routes the next bell is too far away to risk it.
 

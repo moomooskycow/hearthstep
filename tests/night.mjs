@@ -2,12 +2,12 @@ import {Run} from '../public/run.js'
 
 // Deterministic control inputs. No setters for position, pickups or score.
 // These strategies can read world coordinates, which a player cannot.
-export function trial(id,policy,limit=720,mode='play') {
+export function trial(id,policy,limit=720,mode='play',version=3) {
   let state=id+123
   const rand=()=> (state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296
   const seed='eve'+String(id).padStart(3,'0')
   const inputs=[]
-  const r=new Run(seed,mode,undefined,3)
+  const r=new Run(seed,mode,undefined,version)
   let next=0
   for(let tick=0;!r.done && r.meters<limit && tick<54000;tick++){
     if(tick>=next){
@@ -48,9 +48,10 @@ export function trial(id,policy,limit=720,mode='play') {
 
 if(import.meta.main) {
   const n=Number(process.argv[2])||180
+  const version=Number(process.argv[3])||3
   const rows=[]
   for(const policy of [250,500,650,'mixed','air','jitter','deliver','carry','stomp']){
-    const runs=Array.from({length:n},(_,id)=>trial(id,policy).r)
+    const runs=Array.from({length:n},(_,id)=>trial(id,policy,720,'play',version).r)
     const mean=key=>+(runs.reduce((s,r)=>s+r[key],0)/n).toFixed(1)
     rows.push({policy,reached720:runs.filter(r=>r.meters>=720).length,
       meters:mean('meters'),score:mean('score'),homes:mean('delivered'),

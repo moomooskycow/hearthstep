@@ -23,3 +23,9 @@ Build a small snowbound village in pixel art. Give each challenge a specific bui
 Draw the Frost Wyrm in the sky as a jointed, ice-blue creature with a crown of icicles. Keep it clear of the jump line. Show the remaining distance and perfects needed. Let its color warm on the last hit.
 
 Show the delivery bonus beside an eligible chain. Make the changing action label match its accessible name. Return keyboard focus to Play after closing help.
+
+## Learning to cross gaps
+
+Show a short falling arc below a missed edge and the result at the actual miss distance. No snap forward. Explain that a fall ends the run. Put cyan chevrons on wide takeoffs and repeat their meaning at the first approach. Use district names and clear distances to foreshadow the next test. Distinguish classic races and Cozy at entry.
+
+For the Frost Wyrm, show empty and filled bell marks beside a shrinking distance gauge. Telegraph the gold window at the bell, give immediate hit or miss feedback and send a gold spark from the dash to the creature. Keep the instruction visible when a chimney enters range. Show a clear win or loss. Offer a focused repeatable drill using the same controls.

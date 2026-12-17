@@ -6,6 +6,7 @@ const key = 'hearthstep.v1'
 export let persistent = true
 export const profile = {
   stars:0, best:0, muted:false, scarf:0, daily:{}, motion:false, hideGhost:false,
+  cleanBest:0, cleanRace:null,
   village:[], pin:-1, trail:true,
   routes:{}, farthest:0, chain:0, aurora:false
 }
@@ -23,10 +24,22 @@ export const routeKey = (r) => r.version+'-'+r.mode+'-'+r.seed
 export function prior(r) {
   const record=profile.routes[routeKey(r)]
   const oldScore=r.version===1 && r.daily ? profile.daily[r.seed] : 0
-  return record || { score:oldScore||0, distance:0, gifts:[], token:null }
+  const base=record || { score:oldScore||0, distance:0, gifts:[], token:null }
+  if(r.mode!=='daily' || r.version===1) return base
+  // The daily gift layout is unchanged. Share finds, but never scores,
+  // between the classic and single-fall editions.
+  const alternate=profile.routes[(r.version===2?4:2)+'-daily-'+r.seed]?.gifts
+  if(!alternate?.length) return base
+  const gifts=base.gifts.slice()
+  alternate.forEach((found,i)=>{if(found) gifts[i]=true})
+  return {...base,gifts}
 }
 
 export function homeRace(day) {
+  const current=profile.cleanRace
+  if(current && profile.routes[routeKey(current)]?.token) return current
+  const today={mode:'daily',seed:day,version:4}
+  if(profile.routes[routeKey(today)]?.token) return today
   const best = profile.bestRoute
   if (best && profile.routes[routeKey(best)]?.token) return best
   const daily = {mode:'daily', seed:day, version:2}
@@ -35,7 +48,7 @@ export function homeRace(day) {
 }
 
 export function updateRoute(r, ticks, completed) {
-  if(r.cozy) return
+  if(r.cozy || r.practice) return
   const k=routeKey(r)
   const record=prior(r)
   if(completed && r.score>record.score) {
@@ -44,12 +57,16 @@ export function updateRoute(r, ticks, completed) {
     record.token=ticks.length ? encodeReplay(ticks, r.version) : null
     record.finished=r.done==='finish'
     if(r.daily && r.version===1) profile.daily[r.seed]=r.score
-    if(!r.daily && r.score>=profile.best) {
+    if(r.strict && !r.daily && r.score>=profile.cleanBest) {
+      profile.cleanBest=r.score
+      profile.cleanRace={version:r.version,mode:r.mode,seed:r.seed}
+    }
+    if(!r.strict && !r.daily && r.score>=profile.best) {
       profile.best=r.score
       profile.bestRoute={version:r.version,mode:r.mode,seed:r.seed}
     }
   }
-  if(r.daily && r.version===2) {
+  if(r.daily && r.version>=2) {
     record.gifts=r.banked.slice()
     if(record.gifts.filter(Boolean).length===9) profile.aurora=true
   }
@@ -59,21 +76,22 @@ export function updateRoute(r, ticks, completed) {
   const routes=Object.keys(profile.routes)
   if(routes.length>64) {
     const keep=profile.bestRoute && routeKey(profile.bestRoute)
-    const old=routes.find(id=>id!==k && id!==keep && id.includes('-play-'))
+    const current=profile.cleanRace && routeKey(profile.cleanRace)
+    const old=routes.find(id=>id!==k && id!==keep && id!==current && id.includes('-play-'))
     if(old) delete profile.routes[old]
-    const recordings=routes.filter(id=>profile.routes[id]?.token && id!==k && id!==keep)
+    const recordings=routes.filter(id=>profile.routes[id]?.token && id!==k && id!==keep && id!==current)
     if(recordings.length>48) profile.routes[recordings[0]].token=null
   }
 }
 
 export function results(r,ticks) {
   const record=prior(r)
-  const score=r.daily ? record.score : profile.best
+  const score=r.daily ? record.score : r.strict ? profile.cleanBest : profile.best
   const highs={
     score:r.score>score, previous:score, route:r.score>record.score,
     distance:r.meters>profile.farthest, chain:r.maxChain>profile.chain
   }
-  if(!r.cozy) {
+  if(!r.cozy && !r.practice) {
     profile.farthest=Math.max(profile.farthest,r.meters)
     profile.chain=Math.max(profile.chain,r.maxChain)
     updateRoute(r,ticks,true)
@@ -86,8 +104,12 @@ export function lesson(r) {
   if(r.done==='finish' || r.done==='cozy') return ''
   const point='At '+r.meters+' m'
   if(r.done==='coal') return point+' you clipped coal. Dash through it or land on top.'
+  if(r.done==='frost') return 'The wyrm took your last heart. Dash when the bell frame turns gold.'
   const miss=r.lastHurt
   if(!miss) return ''
+  if(r.strict && miss.wide) return miss.wide===2 ? 'Chain both bells to clear this gap.' : 'Jump at the blue arrows, then dash to the bell.'
+  if(r.strict && miss.walked) return 'You ran off the edge. Jump at the last star.'
+  if(r.strict && !r.airStep && !miss.dash) return 'A dive over the gap leaves you without a dash.'
   if(!r.airStep && miss.dash) return point+' your dash ran out. Jump closer to the edge.'
   if(miss.early && !miss.dash) return point+' you jumped early. Save a dash for the gap.'
   if(r.airStep && !miss.dash) return point+' you still had a dash. Use it as you fall.'

@@ -25,7 +25,8 @@ export function composeNight(r) {
     if(!r.deck?.length) r.deck=phrases.map((_,i)=>i)
     const index=bar===0 ? 0 : pick(r.deck.length)
     const shape=r.deck.splice(index,1)[0]
-    const steps=bar===0 ? [[302,[76,112,88],0]] : phrases[shape]
+    const steps=r.practice ? [[302,[80,105,80],0]]
+      : bar===0 ? [[302,[76,112,88],0]] : phrases[shape]
     for(let j=0;j<steps.length;j++) {
       const [length,notes,dy]=steps[j]
       const p=r.roofs.at(-1)
@@ -33,25 +34,43 @@ export function composeNight(r) {
       const level=r.cozy ? 0 : Math.min(6,Math.floor(p.end/1450))
       const last=j===steps.length-1
       const id=p.id+1
-      const end=p.end+length+(bar ? pick(23)-11 : 0)
-      const gap=bar ? Math.min(length-111,38+level*6+pick(18)) : 42
+      // First span in each phrase after the village. Later circuits ask
+      // for a second bell in midair. Keep the landing runway intact.
+      const lap=Math.floor(p.end/7200)
+      const wide=r.strict && !r.practice && j===0 && p.end>=2400 &&
+        (district===1 || (lap>0 && bar%2===0))
+      const double=wide && lap>0 && (lap>=2 || bar%2===0)
+      const span=wide ? double ? 265+pick(14) : 159+pick(14) : 0
+      // Preserve the original draw order for version 3 replays.
+      const lengthHere=length+(bar ? pick(23)-11 : 0)
+      const gap=span || (bar ? Math.min(length-111,38+level*6+pick(18)) : 42)
+      const end=p.end+(wide ? gap+152+pick(45) : lengthHere)
       const x=p.end+gap
       const y=bar ? Math.max(-22,Math.min(22,p.y+dy+pick(9)-4)) : 0
       const top=Math.min(p.y,y)
       const mid=Math.round(p.end+gap/2)
       const center=Math.round((x+end)/2)
       const roof={id,x,y,end,district,shape}
+      if(wide) {
+        roof.wide=double?2:1
+        roof.edge=p.end
+        roof.order=++r.wideCount
+      }
       r.roofs.push(roof)
       put('star',p.end-24,p.y-42)
-      if(!notes.length) {
+      if(wide) {
+        put('bell',p.end+70,top-78)
+        if(double) put('bell',p.end+166,top-99)
+        else if(span>165) put('star',p.end+126,top-94)
+      } else if(!notes.length) {
         for(let a=-1;a<=1;a++) put('star',mid+22*a,top-66+a*a*8)
       }
-      notes.forEach((h,k)=>put('bell',mid+5+k*78,top-h))
+      if(!wide) notes.forEach((h,k)=>put('bell',mid+5+k*78,top-h))
       if(last) {
         // Leave both a launch runway and a wide landing on the far side.
-        roof.stack=bar ? Math.min(end-67,center+10) : 454
+        if(!r.practice) roof.stack=bar ? Math.min(end-67,center+10) : 454
       } else {
-        if(bar>1 && pick(100)<38+level*8) {
+        if(!wide && bar>1 && pick(100)<38+level*8) {
           if(district===1) put('coal',center,y-10,{hover:y-8})
           else if(district===2) put('coal',center,y-10,{roll:center,base:y})
           else put('coal',center,y-10)
@@ -59,7 +78,7 @@ export function composeNight(r) {
           for(let a=-1;a<=1;a++) put('star',center+a*20,y-49+a*a*9)
         }
       }
-      if(bar && bar%5===0 && !j) put('heart',end-66,y-75)
+      if(!r.practice && !wide && bar && bar%5===0 && !j) put('heart',end-66,y-75)
     }
   }
 }
@@ -67,7 +86,7 @@ export function composeNight(r) {
 // Commit a dive to a visible chimney or drop straight down to end an arc.
 // A late press can still catch the near lip of the stack.
 export function chimney(r) {
-  if(r.flight || r.dive || r.done) return null
+  if(r.flight || r.dive || r.falling || r.done) return null
   return r.roofs.find(p=>p.stack && !p.lit && r.y<=p.y+16 &&
     p.stack>=r.x-14 && p.stack-r.x<=(r.cozy?128:Math.max(68,107-r.leg*6))) || null
 }
@@ -197,10 +216,18 @@ export function updateNight(r,moved) {
       r.wyrm.left-=moved
       if(r.wyrm.left<=0) {
         r.wyrm=null
+        if(r.practice) r.done='escaped'
+        else if(r.strict) {
+          r.hearts--
+          r.streak=0
+          r.shield=1.05
+          if(!r.hearts)r.done='frost'
+        }
         r.emit('escape',r.x,r.y)
       }
-    } else if(r.x>=4800+r.encounters*7200) {
-      r.wyrm={left:2010,hits:0,need:Math.min(5,3+r.encounters),flash:-1,resolved:0}
+    } else if(r.practice || r.x>=4800+r.encounters*7200) {
+      const range=r.strict?2000:2010
+      r.wyrm={left:range,range,hits:0,need:Math.min(5,3+r.encounters),flash:-1,miss:-1,resolved:0}
       r.encounters++
       r.emit('frost',r.x,r.y)
     }
