@@ -1,3 +1,4 @@
+import {chimneyArt, wreath, sleigh, wyrm} from './winter.js'
 import { drawFox } from './fox.js'
 import { stamp } from './pixel.js'
 import { LEG, FINISH } from './run.js'
@@ -66,7 +67,7 @@ function lights(x,y,length) {
   }
 }
 
-function roof(x,y,width,id,district=0) {
+function roof(x,y,width,id,district=0,awake) {
   x=round(x)
   const start = Math.max(0, Math.floor(-x/16)*16-16)
   const end = Math.min(width, w-x+22)
@@ -102,7 +103,7 @@ function roof(x,y,width,id,district=0) {
     for(let col=0;col<columns;col++) {
       const ax=round(x+(col+.5)*width/columns)
       if(ax<-24 || ax>w+24) continue
-      const lit=noise(id*73+floor*21+col)>.25
+      const lit=awake ?? noise(id*73+floor*21+col)>.25
       const side=round(ax-width/columns/2)
       box(side,top-3,5,46,ink)
       box(side+1,top-2,2,44,'#39213a')
@@ -269,9 +270,15 @@ function race(r, scarf, reduced) {
   c.save()
   if(!reduced && shake>0) c.translate(round(Math.sin(time*114)*shake*12),0)
   village(camera)
+  if(r.wyrm && !r.flight) {
+    if(!r.wyrm.resolved) box(0,0,w,h,'#2847a333')
+    wyrm(c,w,h,r,time,reduced)
+  }
+  const stack=r.chimney
   for(const p of r.roofs) {
     if (p.end<camera-8 || p.x>camera+w+8) continue
-    roof(p.x-camera,base+p.y,p.end-p.x,p.id,p.district)
+    roof(p.x-camera,base+p.y,p.end-p.x,p.id,p.district,p.stack?!!p.lit:undefined)
+    if(p.stack && !r.flight) chimneyArt(c,p.stack-camera,base+p.y,p,stack===p,time)
   }
   if(r.marker && r.marker-camera>0 && r.marker-camera<w) {
     const mx=round(r.marker-camera)
@@ -282,8 +289,14 @@ function race(r, scarf, reduced) {
     c.textAlign='center'
     c.fillText('BEST',mx,base-119)
   }
+  if(r.flight) {
+    box(0,0,w,h,'#100c4759')
+    for(const hoop of r.flight.rings) {
+      if(!hoop.passed || hoop.hit) wreath(c,hoop.x-camera,base+hoop.y-11,time,hoop.hit)
+    }
+  }
   const target = r.target
-  for(const i of r.items) if (!i.gone && i.x>camera-20 && i.x<camera+w+20) {
+  if(!r.flight) for(const i of r.items) if (!i.gone && i.x>camera-20 && i.x<camera+w+20) {
     item(i,i.x-camera,base+i.y,i===target,i===target && r.gold,r.banked?.[i.index])
   }
   if(r.daily && FINISH-camera<w+24) {
@@ -300,11 +313,20 @@ function race(r, scarf, reduced) {
     c.globalAlpha=.37
     const gx=round(ghost.x-camera), gy=round(base+ghost.y)
     glow(gx,gy-20,33,'#5fffff')
-    drawFox(c,gx,gy,time,ghost.dash?'dash':ghost.floor?'run':ghost.vy<0?'jump':'fall','#81ffff')
+    if(ghost.flight) sleigh(c,gx,gy,time,'#81ffff',true)
+    else drawFox(c,gx,gy,time,ghost.dash?'dash':ghost.floor?'run':ghost.vy<0?'jump':'fall','#81ffff')
     sparkle(gx-5,gy-42,3,'#72ffff')
     c.restore()
   }
-  if(r.saveWindow || target) {
+  if(stack) {
+    for(let j=1;j<9;j++) {
+      const f=j/9
+      const px=x+(stack.stack-r.x)*f, py=y-8+(stack.y-r.y-12)*f*f-12*Math.sin(Math.PI*f)
+      box(px-1,py-1,4,4,ink)
+      box(px,py,2,2,'#60ffcb')
+    }
+    glow(stack.stack-camera,base+stack.y-20,36,'#61ffca77')
+  } else if(r.saveWindow || target) {
     const color=r.saveWindow?'#a7ffff':r.gold?'#ffe471':'#64fffb'
     const dx=target ? target.x-r.x : 53
     const dy=target ? target.y-r.y+14 : -12
@@ -315,6 +337,12 @@ function race(r, scarf, reduced) {
     if(!target && r.saveWindow) {
       chevron(x+28,y-20,color)
       chevron(x+34,y-20,color)
+    }
+  }
+  if(r.dive || r.plunging) {
+    for(let j=-2;j<=2;j++) {
+      const d=(r.dive?.to-r.dive?.from)||0
+      for(let k=0;k<12;k++) box(x+j*5-k*d/56,y-21-k*3,2,2,j%2?'#68ffe3':'#fff6a1')
     }
   }
   if(r.rush>0 || r.dash) {
@@ -333,9 +361,16 @@ function race(r, scarf, reduced) {
   if(r.floor) box(x-18,y,34,2,'#6d8bcd')
   if(r.shield>0 && !reduced) c.globalAlpha=.78+.22*Math.sin(time*26)
   const pose = r.done==='coal'?'hurt':r.dash?'dash':r.floor?'run':r.vy<0?'jump':'fall'
-  drawFox(c,x,y,time,pose,scarf)
+  if(r.trail && !reduced) {
+    for(let j=0;j<24;j++) {
+      const dx=(j*9+time*116)%88
+      sparkle(x-20-dx,y-20+Math.sin(j+dx/19)*dx*.19,1+j%3,bulbs[j%6])
+    }
+  }
+  if(r.flight) sleigh(c,x,y,time,scarf,reduced)
+  else drawFox(c,x,y,time,pose,scarf)
   c.globalAlpha=1
-  if(!r.floor && r.airStep && !r.dash) sparkle(x-11,y+4,3,'#6afff6')
+  if(!r.flight && !r.floor && r.airStep && !r.dash) sparkle(x-11,y+4,3,'#6afff6')
   if(r.cue && !r.done) {
     c.font='13px Jersey, monospace'
     c.textAlign='center'
@@ -352,9 +387,9 @@ function race(r, scarf, reduced) {
       c.textAlign='center'
       c.lineWidth=3
       c.strokeStyle=ink
-      c.strokeText(p.label,round(p.x-camera),round(base+p.y))
+      c.strokeText(p.label,round(p.x-camera),Math.max(39,round(base+p.y)))
       c.fillStyle=p.color
-      c.fillText(p.label,round(p.x-camera),round(base+p.y))
+      c.fillText(p.label,round(p.x-camera),Math.max(39,round(base+p.y)))
     } else if(p.star) sparkle(p.x-camera,base+p.y,2,p.color)
     else box(p.x-camera,base+p.y,p.size,p.size,p.color)
   }
@@ -363,9 +398,16 @@ function race(r, scarf, reduced) {
 
 export function burst(name,x,y,n) {
   if (name==='hurt') shake=.23
-  const label = name==='perfect'?'Perfect! ×'+n:name==='stomp'?'+40':null
-  const color = {gift:'#ffdd75',perfect:'#fff78b',rush:'#ffe791',star:'#ffdd43',dash:'#55fffd',bell:'#ffe469',hurt:'#ff435a',heart:'#ff6575',stomp:'#ff8c28'}[name] || '#effaff'
-  if(label) particles.push({x:x-16,y:y-33,vx:16,vy:-43,color,label,life:.78})
+  const label = name==='ring'?'+350':name==='perfect'?'Perfect! ×'+n:name==='stomp'?'+40':null
+  const color = {light:'#7affdb',express:'#ffe776',flight:'#ffd358',ring:'#fff345',sweep:'#93fff4',dive:'#58ffd9',gift:'#ffdd75',perfect:'#fff78b',rush:'#ffe791',star:'#ffdd43',dash:'#55fffd',bell:'#ffe469',hurt:'#ff435a',heart:'#ff6575',stomp:'#ff8c28'}[name] || '#effaff'
+  if(label) particles.push({x:x-29,y:y-43,vx:16,vy:-43,color,label,life:.78})
+  if(name==='light'||name==='express'||name==='sweep') {
+    for(let j=0;j<46;j++) {
+      const angle=Math.PI*2*j/46
+      particles.push({x,y:y-18,life:.69,vx:115*Math.cos(angle),vy:-75+93*Math.sin(angle),
+        size:3,color:j%2?'#ffe366':'#62ffcb',star:true})
+    }
+  }
   const count = name==='star'?5:['perfect','bell','gift','hurt'].includes(name)?22:10
   for(let j=0;j<count;j++) {
     const angle=Math.random()*Math.PI*2, speed=15+Math.random()*69
@@ -387,6 +429,7 @@ export function render(r,scarf,t,dt,reduced) {
     menu=!r
     particles=[]
   }
+  if(r?.t<.02) particles=[]
   c.clearRect(0,0,w,h)
   const section = r ? r.leg%3 : 0
   const progress = r ? Math.min(1,(r.x - r.leg * LEG)/170) : 1

@@ -17,3 +17,13 @@ Make a personal race available without finding a friend. Show where the last att
 On a daily route, previously secured presents count through retries. Find all nine on the same course to unlock a permanent aurora scarf. Show which ones are missing, with a distance and a route clue. Let any saved challenge reopen its course. Preserve all existing rewards. Earn stars and gifts through active play.
 
 Keep the best recorded endless route available after a reload. Starting a fresh Play route must stay easy. Warn of a fall only when the current arc would miss the landing.
+
+## Christmas deliveries
+
+Play and Cozy turn the fox into the village courier. Keep jump and dash intact. Give an optional down action real leverage over a jump. Cut an arc short to stomp, dive to a lit chimney, rebound into a bell chain or stay high to keep the chain alive. Each delivery wakes a house. The first three launch a playable sleigh flight. Subsequent flights cost four and then five deliveries in Play, with faster and tighter gates. Cozy always costs three. Endless routes shuffle designed sequences, surprise the player with new threats and get harder as the night goes on.
+
+Give twelve feats a place in a village that remembers what the player did. Let the player decide which house to light next. Reward mastery with a visible cosmetic, never power. Offer a direct choice between improving a replay and a new route. Daily Run stays the single-button nine-gift hunt. Preserve both previous rulesets, saved races and earned cosmetics. Judge the design by whether new decisions produce different good runs and recognizable mistakes.
+
+Build toward a climax on the approach to Christmas morning. A Frost Wyrm sweeps over Dawnspire in Play at 480 m and returns each circuit. Charm it with perfect dashes before it passes. A successful encounter restores a heart and pays a score bounty. The chase pauses for flights. Leave Cozy relaxed.
+
+An expert can pass a chimney to build a longer air chain. Deliver with five or more linked bells for an escalating bonus. Landing normally loses that chance. A steady delivery route and a riskier high route should both be competitive.

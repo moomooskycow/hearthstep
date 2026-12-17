@@ -1,3 +1,4 @@
+import { composeNight, descend, chimney, specialMove, updateNight } from './delivery.js'
 import { compose } from './course.js'
 
 // Simulation uses seconds and world pixels. Zero is the first roof's snow line.
@@ -25,6 +26,13 @@ function random(seed) {
 export class Run {
   constructor(seed, mode, emit = () => {}, version = 2) {
     this.version = version
+    this.night = version===3
+    this.delivered = this.streak = this.longest = this.express = 0
+    this.charge = this.diveStomps = this.charms = this.encounters = 0
+    this.wyrm = null
+    this.flights = this.rings = this.cleanFlights = this.stomps = 0
+    this.dive = this.flight = null
+    this.plunging = false
     this.verse = this.gifts = this.perfects = this.rushes = 0
     this.prizes = []
     this.lastAction = -Infinity
@@ -52,7 +60,13 @@ export class Run {
   get daily() { return this.mode === 'daily' }
   get speed() { return this.cozy ? 103 : 119 + 58 * (1 - Math.exp(-this.x / 5500)) }
 
+  get airBonus() { return this.night && this.chain>=5 ? 3500+2000*(this.chain-5) : 0 }
+  get cost() { return this.cozy ? 3 : Math.min(5,3+this.flights) }
+  get chimney() { return this.night ? chimney(this) : null }
+  down() { if(this.night) descend(this) }
+
   get saveWindow() {
+    if(this.flight || this.dive) return false
     if (this.version===1 || this.floor || this.dash || !this.airStep || this.vy<0) return false
     const next=this.roofs.find(p=>p.end>this.x+10)
     if(!next || this.x>=next.x-5 || next.x-this.x>=80 ||
@@ -69,6 +83,7 @@ export class Run {
   }
 
   generate() {
+    if(this.night) return composeNight(this)
     if(this.version>1) return compose(this)
     // The original course remains available through pre-update challenge links.
     const pick = n => Math.floor(this.rand() * n)
@@ -113,14 +128,20 @@ export class Run {
 
   // A dashed bell catches the player. The same range drives the target reticle.
   get target() {
-    if (this.floor || this.dash || !this.airStep) return null
+    if (this.floor || this.dash || this.flight || this.dive || !this.airStep) return null
     return this.items.find(i => i.type === 'bell' && !i.gone &&
       i.x > this.x && i.x - this.x < 116 && Math.abs(i.y - this.y + 17) < 77) ?? null
   }
 
   press() {
     if (this.done) return
+    if(this.dive) return
     this.lastAction = this.t
+    if(this.flight) {
+      this.vy=-235
+      this.emit('flap',this.x,this.y)
+      return
+    }
     if (this.floor || this.coyote > 0) {
       this.takeoff = this.floor ? this.floor.end - this.x : 0
       this.dashed = false
@@ -148,6 +169,7 @@ export class Run {
   }
 
   bounce() {
+    this.plunging = false
     this.floor = null
     this.coyote = 0
     this.vy = -184
@@ -156,6 +178,8 @@ export class Run {
   }
 
   hurt(fell) {
+    this.plunging = false
+    this.streak = 0
     const landing = this.roofs.find(p=>p.end>=this.x)
     this.lastHurt = {fell, at:this.meters, dash:this.dashed, early:this.takeoff>50,
       short:landing ? Math.ceil((landing.x-this.x)/10) : 0}
@@ -193,7 +217,9 @@ export class Run {
     } else if (i.type === 'coal') {
       if (Math.abs(dx) > 17 || this.y < i.y - 9 || this.y > i.y + 25) return
       if (this.dash || this.rush > 0 || (this.vy >= 0 && previous <= i.y + 1)) {
+        if(this.plunging) this.diveStomps++
         if (!this.dash) this.bounce()
+        this.stomps++
         this.bonus += 40
         this.emit('stomp', i.x, i.y)
       } else if (this.shield <= 0) this.hurt(false)
@@ -208,6 +234,18 @@ export class Run {
       this.bonus += 50 * Math.min(8, this.chain)
       if(perfect) {
         this.perfects++
+        if(this.wyrm && !this.wyrm.resolved) {
+          const dragon=this.wyrm
+          dragon.hits++
+          dragon.flash=this.t
+          if(dragon.hits===dragon.need) {
+            dragon.resolved=this.t
+            this.charms++
+            this.hearts=Math.min(3,this.hearts+1)
+            this.bonus+=2500
+            this.emit('charm',i.x,i.y,this.charms)
+          } else this.emit('ward',i.x,i.y,dragon.hits)
+        }
         this.bonus+=150
       }
       this.emit(perfect?'perfect':'bell', i.x, i.y, this.chain)
@@ -232,14 +270,15 @@ export class Run {
 
   step(dt = STEP) {
     if (this.done) return
-    const previous = this.y
+    const previous = this.y, before = this.x
     this.t += dt
     this.shield = Math.max(0, this.shield - dt)
     this.coyote -= dt
     this.buffer -= dt
     this.rush = Math.max(0, this.rush - dt)
     const speed = this.speed
-    if (this.dash) {
+    if(this.flight || this.dive) specialMove(this,dt)
+    else if (this.dash) {
       const d = this.dash
       const slice = Math.min(dt, d.left)
       this.x += d.dx * slice
@@ -265,6 +304,7 @@ export class Run {
           this.floor = this.roofs.find(r => this.x >= r.x - 6 && this.x <= r.end + 4 &&
             previous <= r.y + 1 && this.y >= r.y)
           if (this.floor) {
+            this.plunging = false
             this.y = this.floor.y
             this.chain = this.vy = 0
             this.airStep = true
@@ -274,9 +314,14 @@ export class Run {
       }
     }
     this.lead = Math.max(0, Math.min(102, this.lead * Math.exp(-dt * 3.6)))
+    if(this.night) updateNight(this,this.x-before)
     for (const i of this.items) {
+      if(i.roll) {
+        i.x=i.roll+32*Math.sin(this.t*3+i.roll)
+        i.y=i.base-10-29*Math.abs(Math.sin(this.t*3.5+i.roll))
+      }
       if (i.hover !== undefined) i.y = i.hover - 10 - 10 * Math.cos(this.t * 4 + i.x)
-      if (!i.gone && Math.abs(i.x - this.x) < 108) {
+      if (!this.dive && !this.flight && (!this.plunging || i.type==='coal') && !i.gone && Math.abs(i.x - this.x) < 108) {
         if(i.type==='gift' && this.x > i.x+23) {
           this.prizes[i.index] = false
           if(!this.banked?.[i.index]) this.nextMiss ??= {low:i.low, at:Math.round(i.x/10), index:i.index}

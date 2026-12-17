@@ -13,3 +13,13 @@ A scorecard should give a player one specific target, a readable trace of the pr
 Show nine small gift boxes on the daily result card. Bright red is a new find, blue is already banked, and dark marks a missed or unreached present. Use the glowing aurora scarf as the visual reward for filling the row. Show clear progress text alongside the colors.
 
 Turn the home trophy into a one-tap race against the best recorded endless run. When only a daily run is available, show today's record instead. Keep the name and score visible on a narrow phone.
+
+## Bringing the town to life
+
+Make chimneys read as an invitation. Use brick, snow, mint arrows and a gift on the same sight line as the landing. Make the receiving house visibly come alive. Pair a single on-screen delivery control with Down on the keyboard. Keep the action clear of the fox on small phones. The flight reward is a physical change of scene and rhythm, a fox in a red and gold sleigh behind a running reindeer, with airborne wreaths to steer through. Keep the usual landing in sight on return.
+
+Build a small snowbound village in pixel art. Give each challenge a specific building which lights up permanently. The result screen should make one concrete improvement feel within reach. Keep celebrations short, respect the motion setting and get straight back into play.
+
+Draw the Frost Wyrm in the sky as a jointed, ice-blue creature with a crown of icicles. Keep it clear of the jump line. Show the remaining distance and perfects needed. Let its color warm on the last hit.
+
+Show the delivery bonus beside an eligible chain. Make the changing action label match its accessible name. Return keyboard focus to Play after closing help.

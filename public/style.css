@@ -180,3 +180,48 @@ input{width:100%;font:inherit;text-align:center;padding:.3em;color:#fff;border:2
   #colors .aurora{grid-column:1/-1}
   #preview{width:4.4rem}
 }
+
+#village {font-size:1.08rem;gap:.32em;padding:.28em 1em .46em .65em;min-height:38px;margin-top:-.42rem}
+#village canvas{width:1.55em;max-height:none}
+#litCount {color:#ffe797}
+#dive {position:absolute;right:var(--edge);bottom:max(5%,env(safe-area-inset-bottom));min-width:5.6em;min-height:3.4em;flex-direction:column;gap:.17em;padding:.45em .65em .55em;font-size:1.13rem;color:#ffedbf}
+#dive canvas{width:1.27em;max-height:none}
+#dive.ready:before{background:#c7ffdf}
+#dive.ready:after{background:linear-gradient(#067965 0 47%,#034b50 48%);box-shadow:inset 0 var(--p) #02b198,inset 0 calc(-1 * var(--p)) #112755}
+#dive.ready{color:white}
+#dive.ready canvas{filter:drop-shadow(0 0 .24em #ffcb32)}
+#villageGrid {display:grid;grid-template-columns:repeat(4,1fr);gap:.2em}
+#villageGrid button{min-height:0;padding:.26em .06em .32em;font-size:1rem}
+#villageGrid button:after{background:#101d48}
+#villageGrid button:before{background:#3f5289}
+#villageGrid button.awake:before{background:#ca8631}
+#villageGrid button[aria-pressed=true]:before{background:#64ffdd}
+#villageGrid canvas{width:100%;max-height:7.9dvh;object-fit:contain}
+#task{font-size:1.04rem;min-height:3.4em;margin:.5em 0}
+.panel .litgoals{color:#77ffdb;margin:.25em 0;font-size:1.04rem}
+.panel .nextgoal{color:#ffe89c;font-size:1rem;line-height:1.04}
+.panel .row button[data-do=new]{padding-inline:.5em}
+#hud.night #banner{top:27%;font-size:1rem}
+body:has(#hud.night:not([hidden])) #hint {max-width:65%;white-space:normal;text-align:center}
+#hud.flying #combo{color:#9affeb}
+@media(max-width:600px), (max-aspect-ratio:1/1){
+ #hud.night #hint{left:4%;transform:none;bottom:6.5%;font-size:1.08rem}
+ #dive{right:4%;font-size:1.18rem;min-width:4.65em;min-height:4em}
+ #hud.night #banner{top:21%}
+ #village{font-size:1.09rem}
+}
+@media(max-height:570px) and (orientation:landscape) {
+ #village{position:fixed;bottom:5%;left:var(--edge);font-size:1.25rem;margin:0}
+ #dive{font-size:1.27rem}
+ #hud.night #banner{top:28%}
+ #villageGrid{grid-template-columns:repeat(6,1fr)}
+ #villageGrid canvas{max-height:11dvh}
+ .panel:has(#villageGrid){padding:.6em 1.25em}
+ .panel:has(#villageGrid) h2{margin-bottom:.25em}
+}
+#hud.frost #combo{color:#b4ffff;background:#0e194add;padding:.18em .5em}
+#hud.night #hint:not(.rush):empty{display:none}
+@media(min-aspect-ratio:1/1) {
+ #hud.night #banner {top:auto;bottom:14%}
+ #hud.night.flying #banner {top:auto;bottom:14%}
+}

@@ -3,6 +3,7 @@ import {Run, STEP, FINISH, districts, scarves} from './run.js'
 import {render, burst} from './stage.js'
 import {icon} from './pixel.js'
 import {drawFox} from './fox.js'
+import {quests,track,litCount,goal,paintHouse} from './village.js'
 import {audio} from './music.js'
 import { profile, persistent, prior, homeRace, save, results, updateRoute, lesson } from './records.js'
 
@@ -21,7 +22,8 @@ function dye() {
 }
 
 const query = new URLSearchParams(location.search)
-const courseVersion=query.get('v')==='2' || query.get('ghost')?.startsWith('2_') ? 2 : 1
+const requested=query.get('ghost')?.match(/^([123])_/)?.[1] || query.get('v')
+const courseVersion=requested==='3' && !query.get('route')?.includes('-') ? 3 : requested==='2' ? 2 : 1
 const challengeSeed = query.get('route') || ''
 const challenge = /^[a-z0-9]{6}$|^\d{4}-\d{2}-\d{2}$/i.test(challengeSeed)
   ? { seed:challengeSeed, mode:challengeSeed.includes('-')?'daily':'play',
@@ -46,7 +48,19 @@ function announce(text, duration=1.7) {
 }
 
 function feedback(type,x,y,n) {
-  if(type==='milestone') {
+  if(type==='charm') {
+    announce('Wyrm charmed!  +2,500',1.55)
+  } else if(type==='escape') {
+    announce('The wyrm escaped!',1.12)
+  } else if(type==='light'||type==='express') {
+    announce((type==='express'?'Air delivery  +':'Delivered  +')+format(run.lastDelivery),1)
+  } else if(type==='flight') {
+    announce('Sleigh ride!',1.12)
+  } else if(type==='sweep') {
+    announce('Perfect flight!   +750',1.28)
+  } else if(type==='return') {
+    if(n<3) announce(n+'/3 wreaths   ·   '+run.cost+' deliveries to fly',1.45)
+  } else if(type==='milestone' && !run.flight && !run.wyrm) {
     announce(districts[n%3])
   } else if(type==='star') {
     profile.stars=bank+n
@@ -101,6 +115,8 @@ function setView(next) {
   if (state==='home') {
     run=null
     recordRace=homeRace(today())
+    labelText('litCount',litCount(profile)+'/12')
+    paintHouse($('town'),0,true)
     $('trophy').hidden=!!recordRace
     $('raceLabel').parentElement.hidden=!recordRace
     if(recordRace) {
@@ -113,12 +129,16 @@ function setView(next) {
   audio.scene(state==='home'?'menu':state==='running'?run.mode:state)
 }
 
-function start(mode, seed, fromFriend=false, version=2) {
+function start(mode, seed, fromFriend=false, version=mode==='daily'?2:3) {
   const code=seed || (mode==='daily' ? today() : Math.floor(Math.random()*36**6).toString(36).padStart(6,'0'))
   bank=profile.stars
   run=new Run(code,mode,feedback,version)
   tick=0
   presses=[]
+  run.lights=[]
+  run.trail=run.night && profile.trail && litCount(profile)===quests.length
+  $('hud').classList.toggle('night',run.night)
+  $('dive').hidden=!run.night
   const previous=prior(run)
   run.banked=previous.gifts.slice()
   run.beganWith=run.banked.slice()
@@ -136,6 +156,7 @@ function start(mode, seed, fromFriend=false, version=2) {
   if(fromFriend) announce('Beat '+format(challenge.score)+' points',2)
   else if(run.ghost && !run.hideGhost) announce('Your ghost   ·   '+format(previous.score),1.55)
   else if(run.daily) announce('720 m   ·   Find 9 gifts',1.8)
+  else if(run.night) announce(run.cozy?'Cozy   ·   Unlimited lives':'Light 3 homes to fly',1.85)
   else if(run.cozy) announce('Cozy   ·   Unlimited lives',1.7)
   updateHud()
 }
@@ -156,7 +177,20 @@ function updateHud() {
     if(r.cozy) $('lives').append('∞')
     $('lives').setAttribute('aria-label',r.cozy?'Unlimited lives':r.hearts+' lives')
   }
-  audio.mood(r.leg,r.rush>0)
+  audio.mood(r.leg,r.rush>0 || !!r.flight)
+  $('hud').classList.toggle('flying',!!r.flight)
+  if(r.night) {
+    const unlocked=track(r,profile)
+    if(unlocked.length) {
+      r.lights.push(...unlocked)
+      save()
+    }
+    labelText('presents',r.flight ? r.flight.hits+'/3' : r.charge+'/'+r.cost)
+    $('dive').classList.toggle('ready',!!r.chimney)
+    const name=r.flight?'Down':r.chimney?'Deliver':'Dive'
+    const dive=$('dive').lastElementChild
+    if(dive.textContent!==name) dive.textContent=name
+  }
   if(r.version===2) labelText('presents',r.daily ? r.banked.filter(Boolean).length+'/9' : r.gifts)
   const label=touch.matches?'Tap':'Space'
   const target=r.target
@@ -177,7 +211,24 @@ function updateHud() {
     const diff=r.score-r.ghost.run.score
     hint='Ghost   '+(diff>0?'+':'')+format(diff)
   }
-  labelText('combo',r.chain ? '×'+r.chain+'  '+(r.chain===1?'bell':'bells') : '')
+  if(r.night) {
+    if(r.flight) {
+      r.cue=''
+      hint=r.x>r.flight.end-105 ? 'Landing…' : (touch.matches?'Tap':'Space')+' to rise   ·   Down to dip'
+    } else if(r.chimney) {
+      r.cue=touch.matches?'Deliver!':'↓ Deliver!'
+      hint=r.charge+1===r.cost?'Deliver to fly!':touch.matches?'Tap the gift button':'Press ↓ to deliver'
+    } else if(!r.delivered && r.x>252 && r.x<455) {
+      hint=touch.matches?'Gift button to dive':'↓ to dive at the chimney'
+    } else if(!hint && r.delivered && !r.ghost && !challengeRun) {
+      hint=(r.cost-r.charge)+' more to fly'
+    }
+  }
+  const chase=r.wyrm && !r.wyrm.resolved && !r.flight
+  $('hud').classList.toggle('frost',!!chase)
+  if(chase && !r.chimney) hint='Dash on gold to charm the wyrm'
+  if(r.airBonus) hint='Deliver now   +'+format(r.airBonus)+' bonus'
+  labelText('combo',chase?'Wyrm   '+r.wyrm.hits+'/'+r.wyrm.need+'   ·   '+Math.ceil(r.wyrm.left/10)+' m':r.flight?'Wreaths':r.chain ? '×'+r.chain+'  '+(r.chain===1?'bell':'bells') : '')
   labelText('hint',hint)
   $('hint').classList.toggle('rush',r.rush>0)
   if(r.t>bannerUntil) labelText('banner','')
@@ -198,12 +249,45 @@ function modal(title,html,close=true) {
 function help() {
   modal('How to play',`
     <p><b>${touch.matches?'Tap':'Click or press Space'}</b> to jump. Again to dash.<br>Stomp or dash through coal.</p>
-    <p class="line">${mark('bell')}Bells refill your dash. Aim for the gold flash to earn 150 extra points.</p>
-    <p class="line">${mark('star')}Link three bells in the air to smash coal and pull in double-value stars. Watch the gaps!</p>
-    <p class="line">${mark('gift')}Hunt nine gifts on a Daily Run to earn the Aurora scarf. Finds carry over on retries.</p>
+    <p class="line">${mark('gift')}In Play or Cozy, use ${touch.matches?'the gift button':'↓ or S'} to dive. Deliver when the chimney glows green. Three deliveries launch your first sleigh!</p>
+    <p class="line">${mark('bell')}Bells refill your dash. Gold earns +150. Deliver with a chain of 5 or more for a big bonus.</p>
+    <p class="line">${mark('star')}On the sleigh, tap to rise. Catch all three wreaths for +750 and a heart.</p>
+    <p class="line">${mark('gift')}Daily Run has nine gifts. Find all nine across retries to earn Aurora.</p>
     <p class="line">${mark('moon')}Try Cozy for slower runs and endless lives.</p>
     ${motion.matches?'Reduced motion is on':action('motion',(profile.motion?'Reduced':'Full')+' motion')}
     ${action('play','Play','ruby')}`)
+}
+
+function village(selected=goal(profile)) {
+  const index=selected<0?11:selected
+  const [name,task,,need]=quests[index]
+  const progress=profile.village[index] || 0
+  const total=litCount(profile)
+  const awake=progress>=need
+  if(!awake) { profile.pin=index;save() }
+  const plots=quests.map(([title,,,value],i)=>{
+    const done=profile.village[i]>=value
+    return `<button data-do="house" class="${done?'awake':''}" data-index="${i}" aria-pressed="${index===i}" aria-label="${title}${done?', lit':''}">
+      <canvas aria-hidden="true" width="44" height="32"></canvas></button>`
+  })
+  modal('Village   '+total+'/12',`
+    <div id="villageGrid">${plots.join('')}</div>
+    <p id="task"><b>${name}   ·   ${awake?'Lit!':progress+'/'+need}</b><br>${task}${index>=6?' in Play':''}</p>
+    ${total===12?action('trail','Stardust trail   ·   '+(profile.trail?'On':'Off')):'<div class="nextgoal">Light all 12 to unlock a stardust trail.</div>'}
+    ${action('play','Play','ruby')}`)
+  panel.querySelectorAll('#villageGrid canvas').forEach((canvas,i)=>{
+    paintHouse(canvas,i,profile.village[i]>=quests[i][3])
+  })
+  if(selected>=0) panel.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+}
+
+function nightCard(r) {
+  const target=goal(profile)
+  const last=r.lights.at(-1)
+  const lit=last!==undefined ? quests[last][0]+' lit!' : r.specials?'Top delivery bonus!':r.flights?r.rings+(r.rings===1?' wreath':' wreaths'):(r.cost-r.charge)+' more to fly'
+  const next=target<0?'Stardust trail unlocked!':quests[target][1]+(target>=6?' in Play':'')
+  return `<div class="litgoals">${lit}   ·   Village ${litCount(profile)}/12</div>
+    <div class="nextgoal">${next}</div>`
 }
 
 function wardrobe() {
@@ -237,6 +321,7 @@ function pause() {
   modal('Paused',`
     <p>${districts[run.leg%3]}  ·  ${run.meters} m</p>
     <p>${touch.matches?'Tap':'Space'} to jump. Again to dash.<br>Ring a bell to refill your dash.</p>
+    ${run.night?'<p>'+(touch.matches?'Gift button':'↓ or S')+' to dive. Aim for green chimneys.<br>'+run.delivered+' delivered   ·   '+run.rings+(run.rings===1?' wreath':' wreaths')+'</p>':''}
     ${profile.chain && !run.cozy?'<p>Personal bests   ·   '+profile.farthest+' m   ·   ×'+profile.chain+' chain</p>':''}
     ${run.ghost?action('ghost',run.hideGhost?'Show ghost':'Hide ghost'):''}
     ${run.cozy?action('endCozy','Finish run'):''}
@@ -274,7 +359,7 @@ function finish() {
   if(high.chain && r.maxChain>=2) wins.push('chain')
   let result=wins.length?'New best '+wins.join(' + ')+'!':high.previous>=r.score?
     format(high.previous+1-r.score)+' points to beat '+format(high.previous):'First score!'
-  if(r.cozy) result=format(r.stars)+' stars'+(persistent?' saved':'')
+  if(r.cozy) result=format(r.stars)+(r.stars===1?' star':' stars')+(persistent?' saved':'')
   if(challengeRun) result=r.score>challenge.score?'Challenge won!':r.score===challenge.score?'A tie!':
     format(challenge.score+1-r.score)+' points to win'
   const next=scarves.find(s=>s[2]>profile.stars)
@@ -284,7 +369,11 @@ function finish() {
   const daily=r.daily && r.version>1
   const miss=daily && r.nextMiss
   const clue=miss ? (miss.low?'Stay low':'Follow the bells')+' for the gift at '+miss.at+' m.' : ''
-  const advice=lesson(r) || clue || (r.cozy || r.version===1?'':r.perfects+' perfect dashes. Can you land one more?')
+  const advice=r.night && r.wyrm && !r.wyrm.resolved ?
+    'The wyrm needed '+(r.wyrm.need-r.wyrm.hits)+(r.wyrm.need-r.wyrm.hits===1?' more gold dash.':' more gold dashes.') :
+    r.night && !r.delivered && r.missedStack
+    ? (touch.matches?'Tap the gift button':'Press ↓')+' at the green chimney near '+r.missedStack+' m.'
+    : lesson(r) || clue || (r.cozy || r.version===1?'':r.perfects+' perfect dashes. Can you land one more?')
   const chase=r.ghost || high.route && presses.length>0
   const retry=r.cozy?'Play again':challengeRun?'Rematch':chase && !r.hideGhost?'Race my ghost':r.daily?'Retry daily':'Try again'
   const chain=r.maxChain ? '×'+r.maxChain+' chain' : 'No chain'
@@ -293,13 +382,13 @@ function finish() {
     <div class="summary">
       <span>${r.meters}${r.daily?' / 720':''} m</span>
       <span>${chain}</span>
-      <span>${r.version===1 ? r.bells+' bells':r.perfects+' perfect'}</span>
+      <span>${r.night?r.delivered+(r.delivered===1?' home':' homes'):r.version===1 ? r.bells+' bells':r.perfects+' perfect'}</span>
     </div>
     ${advice?'<p class="lesson">'+advice+'</p>':''}
-    ${daily?giftRow(r):`<div class="track"><span style="width:${next?profile.stars/next[2]*100:100}%"></span></div><div class="goal">${goal}</div>`}
+    ${r.night?nightCard(r):daily?giftRow(r):`<div class="track"><span style="width:${next?profile.stars/next[2]*100:100}%"></span></div><div class="goal">${goal}</div>`}
     ${!victory && clue?'<div class="clue">'+clue+'</div>':''}
     ${action('retry',retry,'ruby')}
-    ${row(...(r.cozy?[]:[action('share','Copy race link')]),action('home','Home'))}
+    ${row(...(r.night&&!challengeRun?[action('new','New route')]:[]),...(r.cozy?[]:[action('share',r.night&&!challengeRun?'Copy link':'Copy race link')]),action('home','Home'))}
     <div id="shared" role="status"></div>`,false)
   if(!r.cozy) audio.fx(victory?'finish':'loss')
   if(victory && !motion.matches && !profile.motion) {
@@ -337,7 +426,10 @@ async function share() {
 
 function dismiss() {
   if(state==='pause') resume()
-  else setView('home')
+  else {
+    setView('home')
+    $('play').focus({preventScroll:true})
+  }
 }
 document.addEventListener('click',event=>{
   const button=event.target.closest('button')
@@ -351,9 +443,17 @@ document.addEventListener('click',event=>{
     button.blur()
     return
   }
+  if(cmd==='dive') {
+    if(state==='running' && event.detail===0) leap(true)
+    return
+  }
   audio.start()
   audio.fx('tap')
   switch(cmd) {
+    case 'new':start(run.mode);break
+    case 'village': village();break
+    case 'house': village(Number(button.dataset.index));break
+    case 'trail': profile.trail=!profile.trail;save();village(11);break
     case 'play': case 'daily': case 'cozy': start(cmd); break
     case 'record':
       if(recordRace) {
@@ -382,17 +482,23 @@ document.addEventListener('click',event=>{
       save()
       break
     case 'resume': resume(); break
-    case 'home': save(); setView('home'); break
+    case 'home': save(); setView('home'); $('play').focus({preventScroll:true}); break
   }
 })
 panel.oncancel=e=>{ e.preventDefault(); dismiss() }
-function leap() {
+function leap(dive=false) {
   resumeTime=0
   audio.start()
-  if(presses.length<=1198) presses.push(tick)
-  run.press()
+  if(presses.length<=1198) presses.push(dive?{tick,dive:true}:tick)
+  if(dive) run.down()
+  else run.press()
 }
 document.addEventListener('pointerdown',e=>{
+  if(state==='running' && e.button===0 && e.target.closest('#dive')) {
+    e.preventDefault()
+    leap(true)
+    return
+  }
   if(state==='running' && e.isPrimary && e.button===0 && !e.target.closest('button,dialog')){
     e.preventDefault()
     leap()
@@ -406,6 +512,11 @@ document.addEventListener('keydown',e=>{
     return
   }
   if(panel.open && state!=='end') return
+  if((e.code==='ArrowDown'||e.code==='KeyS') && state==='running' && run.night) {
+    e.preventDefault()
+    leap(true)
+    return
+  }
   if(e.code!=='Space' && e.code!=='ArrowUp' && e.code!=='KeyW') return
   if(e.target.closest('button') && state!=='running' && e.target!==panel.querySelector('.ruby')) return
   e.preventDefault()
@@ -450,7 +561,7 @@ if(challenge) {
   modal('A challenge!',`<p>${challenge.mode==='daily'?'Daily Run':'Rooftop Run'} · ${challenge.seed}</p>
     <p>Beat <b>${format(challenge.score)}</b> points on the same route.</p>
     ${ghostFor(challenge.seed,challenge.mode,query.get('ghost'))?'<p>Race the ghost of your friend’s run.</p>':''}
-    <p>${courseVersion===1?'Original course • ':''}Jump, then dash in the air. Bells refill your dash.</p>
+    <p>${courseVersion===1?'Original course • ':courseVersion===3?'Dive to deliver at green chimneys. ':''}Jump, then dash in the air. Bells refill your dash.</p>
     ${action('accept','Take the challenge','ruby')}`)
   history.replaceState(null,'',location.pathname)
 }

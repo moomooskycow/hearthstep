@@ -6,6 +6,7 @@ const key = 'hearthstep.v1'
 export let persistent = true
 export const profile = {
   stars:0, best:0, muted:false, scarf:0, daily:{}, motion:false, hideGhost:false,
+  village:[], pin:-1, trail:true,
   routes:{}, farthest:0, chain:0, aurora:false
 }
 try {

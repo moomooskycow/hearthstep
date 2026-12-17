@@ -261,6 +261,37 @@ function fx(name, combo = 0) {
     case 'tap':
       tone(effects, t, hz(b), 0.16, 0.12, 'pluck', 0.002, hz(c))
       break
+    case 'frost':
+      tone(effects,t,hz(a-15),.24,1.4,'pipe',.2,hz(a-24))
+      flourish([a+12,c,b,a],[0,.18,.36,.54],.22,1.2)
+      break
+    case 'charm':
+      flourish([a,b,c,a+12,c+12,a+24],[.1,.25,.36,.55,.6,.92],.19,1.1)
+      break
+    case 'dive':
+      brush(effects,t,.26,.19,3700,180)
+      tone(effects,t,hz(a+12),.16,.16,'triangle',.008,hz(a-12))
+      break
+    case 'express':
+    case 'light':
+      tone(effects,t,hz(a-12),.28,.55,'felt')
+      flourish([a,b,c,a+12],[0,.055,.12,.18],.24,.8)
+      if(name==='express') ring(c+12,.23,.22,1)
+      break
+    case 'flight':
+      brush(effects,t,.18,.64,320,4200)
+      flourish([a+12,c+12,b+12,c+12,a+24],[.28,.44,.54,.64,.8],.21,.75)
+      break
+    case 'flap':
+      brush(effects,t,.12,.14,470,2900)
+      break
+    case 'ring':
+      ring([a,b,c][combo-1]+12,0,.24,1)
+      ring(a+24,.1,.13,.66)
+      break
+    case 'sweep':
+      flourish([a,b,c,a+12,b+12,c+12],[.03,.1,.18,.26,.33,.39],.19,.83)
+      break
     case 'jump':
       tone(effects, t, hz(a), 0.18, 0.26, 'felt', 0.008, hz(c + 12))
       brush(effects, t, 0.095, 0.14, 800, 3000)
