@@ -39,27 +39,34 @@
     </div>
     <button data-do="village" id="village"><canvas id="town" width="44" height="32"></canvas>Village <span id="litCount"></span></button>
   </div>
-  <div class="legend"><span class="key">Space</span><span class="tap">Tap</span> to jump <span class="gem"></span> Again to dash</div>
+  <div class="legend"><span class="key">Space</span><span class="tap">Tap screen</span> to jump <span class="gem"></span> <span class="desktop-only">Again to dash</span><span class="tap">Tap again to dash</span></div>
 </main>
 <section id="hud" hidden aria-label="Run">
   <header class="bar">
-    <div class="badge vitals"><span id="lives"></span><span id="meter"></span></div>
-    <div class="points"><strong id="points">0</strong><span id="loot"><i data-icon="star"></i><span id="stars">0</span><span id="giftCount"><i data-icon="gift"></i><span id="presents"></span></span></span></div>
-    <div class="row">
+    <div class="badge vitals">
+      <div class="vital-line" id="heartsRow"><span id="lives"></span><span id="livesRule" class="hud-note"></span></div>
+      <div class="vital-line"><span class="hud-label">Distance</span><b id="meter">0&nbsp;m</b></div>
+    </div>
+    <div class="points">
+      <div class="score-line"><span class="hud-label">Score</span><strong id="points">0</strong></div>
+      <span id="loot"><span class="loot-group" id="starCounter"><i data-icon="star"></i><span id="stars">0</span></span><span id="giftCount" class="loot-group"><i data-icon="gift"></i><span id="presents"></span><span id="presentLabel" class="hud-sub"></span></span></span>
+      <div id="combo"></div>
+    </div>
+    <div id="wyrmHud" hidden>
+      <div class="wyrm-name">Frost Wyrm</div>
+      <div id="marks"></div>
+      <div class="range"><div id="remaining"></div></div>
+      <div id="rangeText"></div>
+    </div>
+    <div class="row hud-controls">
       <button class="square audio" data-do="mute" aria-label="Mute sound"><i data-icon="sound"></i></button>
       <button class="square" data-do="pause" title="Pause (Esc)" aria-label="Pause"><i data-icon="pause"></i></button>
     </div>
   </header>
   <button id="dive" data-do="dive" hidden title="Dive or deliver (Down or S)"><i data-icon="gift"></i><span>Dive</span></button>
-  <div id="wyrmHud" hidden>
-    <div class="wyrm-name">Frost Wyrm</div>
-    <div id="marks"></div>
-    <div class="range"><div id="remaining"></div></div>
-    <div id="rangeText"></div>
-  </div>
   <div id="progress" hidden><div></div></div>
   <div id="banner" role="status"></div>
-  <div id="hint"></div><div id="combo"></div>
+  <div id="hint"></div>
 </section>
 <dialog id="panel" aria-labelledby="heading"></dialog>
 <div id="toast" role="status"></div>

@@ -102,7 +102,7 @@ export function results(r,ticks) {
 
 export function lesson(r) {
   if(r.done==='finish' || r.done==='cozy') return ''
-  const point='At '+r.meters+' m'
+  const point='At '+r.meters+'\u00a0m'
   if(r.done==='coal') return point+' you clipped coal. Dash through it or land on top.'
   if(r.done==='frost') return 'The wyrm took your last heart. Dash when the bell frame turns gold.'
   const miss=r.lastHurt
@@ -113,6 +113,32 @@ export function lesson(r) {
   if(!r.airStep && miss.dash) return point+' your dash ran out. Jump closer to the edge.'
   if(miss.early && !miss.dash) return point+' you jumped early. Save a dash for the gap.'
   if(r.airStep && !miss.dash) return point+' you still had a dash. Use it as you fall.'
-  if(r.airStep) return 'A bell recharged your dash. Use it again over the gap at '+r.meters+' m.'
-  return 'Wait for the roof edge at '+r.meters+' m.'
+  if(r.airStep) return 'A bell recharged your dash. Use it again over the gap at '+r.meters+'\u00a0m.'
+  return 'Wait for the roof edge at '+r.meters+'\u00a0m.'
+}
+
+export function deliveriesLeft(remaining, more=true) {
+  const unit = remaining===1 ? 'delivery' : 'deliveries'
+  return remaining + (more ? ' more ' : ' ') + unit + ' to fly'
+}
+
+export function pointsShort(need, targetText) {
+  return need.toLocaleString('en-US') + (need===1 ? ' point ' : ' points ') + targetText
+}
+
+export function heartsMeta(r) {
+  if(r.cozy) return { tag:'Rescues', label:'Unlimited rescues in Cozy mode' }
+  if(r.strict) return {
+    tag:'Hits only',
+    label:r.hearts+(r.hearts===1?' hit heart':' hit hearts')+' — absorbs hits, one fall ends the run'
+  }
+  return {
+    tag:'Lives',
+    label:r.hearts+(r.hearts===1?' life':' lives')+' — falls cost a heart'
+  }
+}
+
+export function motionLabel(systemReduced, userReduced) {
+  if(systemReduced) return { reduced:true, system:true, text:'Motion: Reduced (System)' }
+  return { reduced:!!userReduced, system:false, text:userReduced ? 'Motion: Reduced' : 'Motion: Full' }
 }

@@ -5,7 +5,7 @@ import {icon} from './pixel.js'
 import {drawFox} from './fox.js'
 import {quests,track,litCount,goal,paintHouse} from './village.js'
 import {audio} from './music.js'
-import { profile, persistent, prior, homeRace, save, results, updateRoute, lesson } from './records.js'
+import { profile, persistent, prior, homeRace, save, results, updateRoute, lesson, deliveriesLeft, pointsShort, heartsMeta, motionLabel } from './records.js'
 
 const $ = id => document.getElementById(id)
 const panel = $('panel')
@@ -101,7 +101,7 @@ function feedback(type,x,y,n) {
     }
   } else if(type==='hurt') {
     flashUntil=run.t+.26
-    announce(run.hearts?'−1  heart':'',.9)
+    announce(run.hearts?'Hit! −1 heart':'',.9)
   } else if(type==='heart') announce('Heart collected',.85)
   audio.fx(type==='heart'?'unlock':type,n)
   burst(type,x,y,n)
@@ -166,10 +166,10 @@ function start(mode, seed, fromFriend=false, version=4) {
   if(!run.strict && !run.cozy) announce('Classic   ·   Falls cost a heart',1.85)
   else if(fromFriend) announce('Beat '+format(challenge.score)+' points',2)
   else if(run.ghost && !run.hideGhost) announce('Your ghost   ·   '+format(previous.score),1.55)
-  else if(run.practice) announce('Practice   ·   Three gold dashes',1.45)
-  else if(run.daily) announce('720 m   ·   One fall ends the run',1.8)
-  else if(run.strict) announce('One fall ends the run',1.7)
-  else if(run.night) announce(run.cozy?'Cozy   ·   Unlimited rescues':'Light 3 homes to fly',1.85)
+  else if(run.practice) announce('Practice   ·   3 gold dashes',1.45)
+  else if(run.daily) announce('720\u00a0m · One fall ends the run · Hearts absorb hits',2.1)
+  else if(run.strict) announce('One fall ends the run · Hearts absorb hits',2.1)
+  else if(run.night) announce(run.cozy?'Cozy   ·   Unlimited rescues':'3 deliveries launch your sleigh',1.85)
   else if(run.cozy) announce('Cozy   ·   Unlimited rescues',1.7)
   updateHud()
 }
@@ -180,16 +180,20 @@ function labelText(id, value) {
 }
 function updateHud() {
   const r=run
-  labelText('meter',r.meters+' m')
+  labelText('meter',r.daily ? r.meters+'/720\u00a0m' : r.meters+'\u00a0m')
   labelText('points',format(r.score))
   labelText('stars',r.stars)
+  $('starCounter').setAttribute('aria-label',r.stars+(r.stars===1?' star':' stars'))
   if(!$('progress').hidden) $('progress').firstElementChild.style.width=
     Math.min(100,(r.daily?r.x:r.x%FINISH)/FINISH*100)+'%'
   if(r.hearts!==lastLives) {
     lastLives=r.hearts
     $('lives').replaceChildren(...Array.from({length:r.cozy?1:r.hearts},()=>icon('heart')))
     if(r.cozy) $('lives').append('∞')
-    $('lives').setAttribute('aria-label',r.cozy?'Unlimited lives':r.hearts+' hearts')
+    const meta=heartsMeta(r)
+    labelText('livesRule',meta.tag)
+    $('heartsRow').setAttribute('aria-label',meta.label)
+    $('heartsRow').title=meta.label
   }
   audio.mood(r.leg,r.rush>0 || !!r.flight)
   $('hud').classList.toggle('flying',!!r.flight)
@@ -200,25 +204,35 @@ function updateHud() {
       save()
     }
     labelText('presents',r.flight ? r.flight.hits+'/3' : r.charge+'/'+r.cost)
+    labelText('presentLabel',r.flight ? 'wreaths' : 'deliveries')
+    $('giftCount').setAttribute('aria-label',r.flight ? r.flight.hits+' of 3 wreaths' : r.charge+' of '+r.cost+' deliveries to fly')
     $('dive').classList.toggle('ready',!!r.chimney)
     const name=r.flight?'Down':r.chimney?'Deliver':'Dive'
     const dive=$('dive').lastElementChild
-    if(dive.textContent!==name) dive.textContent=name
+    if(dive.textContent!==name) {
+      dive.textContent=name
+      $('dive').setAttribute('aria-label',name)
+    }
   }
-  if(r.version>1 && !r.night) labelText('presents',r.daily ? r.banked.filter(Boolean).length+'/9' : r.gifts)
-  const label=touch.matches?'Tap':'Space'
+  if(r.version>1 && !r.night) {
+    const found=r.daily ? r.banked.filter(Boolean).length : r.gifts
+    labelText('presents',r.daily ? found+'/9' : r.gifts)
+    labelText('presentLabel',r.daily ? 'gifts' : found===1 ? 'gift' : 'gifts')
+    $('giftCount').setAttribute('aria-label',r.daily ? found+' of 9 gifts' : found+(found===1?' gift':' gifts'))
+  }
+  const label=touch.matches?'Tap screen':'Space'
   const target=r.target
   const nearGift=r.items.find(i=>!i.gone && i.type==='gift' && i.x>r.x && i.x-r.x<260)
   const lessonOpen=r.bells<2 && r.t<5
   let hint=''
   r.cue=''
-  if(r.saveWindow) r.cue='Dash!'
-  else if(r.floor && r.x>164 && r.x<239) r.cue='Jump!'
-  else if(target && lessonOpen && !r.gold && !r.wyrm) r.cue='Dash!'
+  if(r.saveWindow) r.cue=touch.matches?'Tap to dash!':'Dash!'
+  else if(r.floor && r.x>164 && r.x<239) r.cue=touch.matches?'Tap to jump!':'Jump!'
+  else if(target && lessonOpen && !r.gold && !r.wyrm) r.cue=touch.matches?'Tap to dash!':'Dash!'
   if(r.rush>0) hint='Star rush   ×2   '+Math.ceil(r.rush)+'s'
   else if(nearGift?.low && !r.banked[nearGift.index] && r.x<nearGift.x-75) hint='Stay low for the gift'
   else if(lessonOpen && r.floor) hint=label+' to jump'
-  else if(lessonOpen && r.airStep) hint=r.bells?'Bell charged! Dash again':'Again to dash'
+  else if(lessonOpen && r.airStep) hint=r.bells?(touch.matches?'Bell charged! Tap to dash':'Bell charged! Dash again'):(touch.matches?'Tap anywhere to dash':'Again to dash')
   else if(r.version>1 && !r.perfects && r.bells>1 && r.t<14) hint='Dash on gold   +150'
   else if(challengeRun) hint='Target   '+format(challenge.score)
   else if(r.ghost && !r.hideGhost) {
@@ -228,22 +242,22 @@ function updateHud() {
   if(r.night) {
     if(r.flight) {
       r.cue=''
-      hint=r.x>r.flight.end-105 ? 'Landing…' : (touch.matches?'Tap':'Space')+' to rise   ·   Down to dip'
+      hint=r.x>r.flight.end-105 ? 'Landing…' : (touch.matches?'Tap screen':'Space')+' to rise   ·   Down to dip'
     } else if(r.chimney) {
-      r.cue=touch.matches?'Deliver!':'↓ Deliver!'
-      hint=r.charge+1===r.cost?'Deliver to fly!':touch.matches?'Tap the gift button':'Press ↓ to deliver'
+      r.cue=touch.matches?'Tap Deliver!':'↓ Deliver!'
+      hint=r.charge+1===r.cost?'Deliver to fly!':touch.matches?'Tap the Deliver button':'Press ↓ to deliver'
     } else if(!r.practice && !r.delivered && r.x>252 && r.x<455) {
-      hint=touch.matches?'Gift button to dive':'↓ to dive at the chimney'
+      hint=touch.matches?'Tap Dive at the chimney':'↓ to dive at the chimney'
     } else if(!hint && r.delivered && !r.ghost && !challengeRun) {
-      hint=(r.cost-r.charge)+' more to fly'
+      hint=deliveriesLeft(r.cost-r.charge,true)
     }
   }
-  if(r.strict && !r.practice && r.night && !r.flight && !r.chimney && !hint && r.x<1500) hint='Light 3 homes to fly'
+  if(r.strict && !r.practice && r.night && !r.flight && !r.chimney && !hint && r.x<1500) hint=deliveriesLeft(r.cost-r.charge,false)
   const span=r.crossing
   if(span && r.items.some(i=>i.type==='bell' && !i.gone && i.x>Math.max(r.x,span.edge) && i.x<span.x)) {
     hint=span.wide===2?'Long gap   ·   Chain both bells':r.floor?'Blue arrows   ·   Jump, then dash':'Blue gap   ·   Dash to the bell'
-    if(r.floor && span.edge-r.x<56) r.cue='Jump!'
-    else if(target) r.cue='Dash!'
+    if(r.floor && span.edge-r.x<56) r.cue=touch.matches?'Tap to jump!':'Jump!'
+    else if(target) r.cue=touch.matches?'Tap to dash!':'Dash!'
   }
   if(r.airBonus) hint='Deliver now   +'+format(r.airBonus)+' bonus'
   const chase=r.wyrm && !r.wyrm.resolved && !r.flight
@@ -260,25 +274,25 @@ function updateHud() {
         return bell
       }))
     }
-    labelText('rangeText',d.hits+'/'+d.need+'   ·   '+Math.ceil(d.left/10)+' m left')
+    labelText('rangeText',d.hits+'/'+d.need+'   ·   '+Math.ceil(d.left/10)+'\u00a0m left')
     $('remaining').style.width=(100*d.left/d.range)+'%'
     // Retire the last hit's feedback as soon as the next gold window opens.
     const missed=r.t-d.miss<.76 && (!target || target.x-r.x>76)
     hint=missed?'Last bell   ·   '+d.reason:'Dash when the bell frame turns gold'
-    if(r.gold) r.cue='Dash now!'
-    else if(r.saveWindow) r.cue='Clear gap!'
+    if(r.gold) r.cue=touch.matches?'Tap now!':'Dash now!'
+    else if(r.saveWindow) r.cue=touch.matches?'Tap to clear!':'Clear gap!'
     else if(target) r.cue=target.x-r.x>76?'Wait…':'Late'
-    else if(r.floor && r.floor.end-r.x<58) r.cue='Jump!'
+    else if(r.floor && r.floor.end-r.x<58) r.cue=touch.matches?'Tap to jump!':'Jump!'
     if(r.practice && r.floor && r.x<160) hint=label+' to jump near the edge'
   }
   if(r.falling) {
     r.cue=''
     hint='Missed the roof'
   }
-  let combo=r.flight?'Wreaths':r.chain ? '×'+r.chain+'  '+(r.chain===1?'bell':'bells') : ''
-  if(!combo && r.strict && r.night && !r.practice && !r.falling) {
+  let combo=r.flight?'':r.chain ? '×'+r.chain+'  '+(r.chain===1?'bell':'bells') : ''
+  if(!combo && !r.flight && r.strict && r.night && !r.practice && !r.falling) {
     const next=['Blue gaps','Frost Wyrm','Lap '+(Math.floor(r.leg/3)+2)][r.leg%3]
-    combo=next+' in '+((r.leg+1)*240-r.meters)+' m'
+    combo=next+' in '+((r.leg+1)*240-r.meters)+'\u00a0m'
   }
   labelText('combo',chase?'':combo)
   labelText('hint',hint)
@@ -288,9 +302,9 @@ function updateHud() {
   $('stage').style.backgroundColor=r.t<flashUntil?'#ff244226':''
 }
 
-function modal(title,html,close=true) {
+function modal(title,html,close=true,cls='') {
   const exit=close?'<button class="square" aria-label="Close" data-do="close">'+mark('close')+'</button>':''
-  panel.innerHTML=`<div class="panel"><h2 id="heading">${title}</h2>${html}${exit}</div>`
+  panel.innerHTML=`<div class="panel${cls?' '+cls:''}"><h2 id="heading">${title}</h2>${html}${exit}</div>`
   icons()
   soundControls()
   if(!panel.open) panel.showModal()
@@ -302,7 +316,7 @@ function wyrmIntro() {
   modal('Frost Wyrm',`
     <div class="drill">${mark('bell')}<span>Ready</span>${mark('bell')}<span>Dash!</span></div>
     <p>Jump near the roof edge. When the frame around a bell turns <b>gold</b>, ${touch.matches?'tap again':'press Space again'} to dash.</p>
-    <p>Land <b>3 gold dashes in 200 m</b> to charm the wyrm. Blue dashes refill your dash but don’t count.</p>
+    <p>Land <b>3 gold dashes in 200\u00a0m</b> to charm the wyrm. Blue dashes refill your dash but don’t count.</p>
     <p class="stakes">In Play, a charm earns 2,500 points and restores one missing heart. An escape costs a heart.</p>
     <p>Practice won’t affect your records.</p>
     ${action('practice','Start practice','ruby')}`)
@@ -310,7 +324,7 @@ function wyrmIntro() {
 function practiceEnd(r) {
   const win=r.done==='charmed'
   const hits=r.perfects
-  const tip=win?'You charmed the Frost Wyrm. Find it in Play after 480 m.':
+  const tip=win?'You charmed the Frost Wyrm. Find it in Play after 480\u00a0m.':
     r.done==='fall'?'A fall ends the run. Jump just before the edge, then dash to the bell.':
     'Wait for the four corners to turn gold, then dash. A blue hit still recharges your dash.'
   modal(win?'Wyrm charmed!':r.done==='fall'?'Missed the roof':'Wyrm escaped',`
@@ -321,17 +335,24 @@ function practiceEnd(r) {
   audio.fx(win?'finish':'loss')
 }
 
+function motionControl() {
+  const m=motionLabel(motion.matches,profile.motion)
+  if(m.system) {
+    return `<button class="motion-btn system" data-do="motion" disabled aria-pressed="true" title="Reduced motion is enabled by your system preference">Motion: <b>Reduced</b> <span class="motion-src">(System)</span></button>`
+  }
+  return `<button class="motion-btn" data-do="motion" aria-pressed="${m.reduced}">Motion: <b>${m.reduced?'Reduced':'Full'}</b></button>`
+}
+
 function help() {
   modal('How to play',`
-    <p><b>${touch.matches?'Tap':'Click or press Space'}</b> to jump. Again to dash.<br>Stomp or dash through coal.</p>
-    <p class="line">${mark('gift')}In Play or Cozy, use ${touch.matches?'the gift button':'↓ or S'} to dive. Deliver when the chimney glows green. Three deliveries launch your first sleigh!</p>
-    <p class="line">${mark('bell')}Bells refill your dash. Gold earns +150. Deliver with a chain of 5 or more for a big bonus.</p>
-    <p class="line">${mark('star')}On the sleigh, tap to rise. Catch all three wreaths for +750 and a heart.</p>
-    <p class="line">${mark('gift')}Daily Run has nine gifts. Find all nine across retries to earn Aurora.</p>
-    <p class="line">${mark('moon')}A fall ends Play and Daily Run. Hearts cover hits. Cozy always rescues you.</p>
-    ${action('learn','Practice the Frost Wyrm')}
-    ${motion.matches?'Reduced motion is on':action('motion',(profile.motion?'Reduced':'Full')+' motion')}
-    ${action('play','Play','ruby')}`)
+    <p class="lead"><b>${touch.matches?'Tap screen':'Space or click'}</b> to jump · <b>${touch.matches?'Tap again':'Press again'}</b> to dash · Stomp coal</p>
+    <p class="line">${mark('gift')}<span><b>Deliveries:</b> ${touch.matches?'Tap Dive':'Press ↓ or S'} at green chimneys. 3 deliveries launch a sleigh.</span></p>
+    <p class="line">${mark('bell')}<span><b>Bells:</b> Refill your dash; gold adds +150. Deliver with 5+ bells for a big bonus.</span></p>
+    <p class="line">${mark('star')}<span><b>Sleigh:</b> ${touch.matches?'Tap screen':'Press Space'} to rise. Catch all 3 wreaths for +750 and a heart.</span></p>
+    <p class="line">${mark('gift')}<span><b>Daily Run:</b> 9 gifts carry over on retry. Collect all 9 to unlock Aurora.</span></p>
+    <p class="line">${mark('moon')}<span><b>Rules:</b> Falls end Play &amp; Daily. Hearts absorb coal &amp; Wyrm hits. Cozy rescues falls.</span></p>
+    <div class="row help-actions">${action('learn','Practice Frost Wyrm')}${motionControl()}</div>
+    ${action('play','Play','ruby')}`,true,'guide')
 }
 
 function village(selected=goal(profile)) {
@@ -361,7 +382,7 @@ function village(selected=goal(profile)) {
 function nightCard(r) {
   const target=goal(profile)
   const last=r.lights.at(-1)
-  const lit=last!==undefined ? quests[last][0]+' lit!' : r.specials?'Top delivery bonus!':r.flights?r.rings+(r.rings===1?' wreath':' wreaths'):(r.cost-r.charge)+' more to fly'
+  const lit=last!==undefined ? quests[last][0]+' lit!' : r.specials?'Top delivery bonus!':r.flights?r.rings+(r.rings===1?' wreath':' wreaths'):deliveriesLeft(r.cost-r.charge,true)
   const next=target<0?'Stardust trail unlocked!':quests[target][1]+(target>=6?' in Play':'')
   return `<div class="litgoals">${lit}   ·   Village ${litCount(profile)}/12</div>
     <div class="nextgoal">${next}</div>`
@@ -395,16 +416,21 @@ function pause() {
   if(state!=='running') return
   save()
   setView('pause')
+  const ruleLine=run.wyrm && !run.wyrm.resolved
+    ? '<p><b>Frost Wyrm   '+run.wyrm.hits+'/'+run.wyrm.need+'</b><br>Dash on gold bells.'+(run.strict && !run.practice?' Beat the countdown or lose a heart.':'')+'</p>'
+    : run.strict
+      ? '<p><b>Rules:</b> One fall ends the run. Hearts absorb '+(run.daily?'coal':'coal &amp; Wyrm')+' hits.</p>'
+      : run.cozy
+        ? '<p><b>Cozy mode:</b> Every fall is rescued. Choose <b>Finish run</b> to save stars &amp; Village lights.</p>'
+        : '<p><b>Classic rules:</b> Falls cost a heart.</p>'
   modal('Paused',`
-    <p>${run.practice?'Wyrm practice':districts[run.leg%3]}  ·  ${run.meters} m</p>
-    ${run.wyrm && !run.wyrm.resolved ? '<p><b>Frost Wyrm   '+run.wyrm.hits+'/'+run.wyrm.need+'</b><br>Dash when the bell frame turns gold.'+(run.strict && !run.practice?' Beat the countdown or lose a heart.':'')+'</p>':
-      run.strict?'<p>Falls end the run. Hearts absorb hits.</p>':run.cozy?'<p>Cozy rescues every fall.</p>':'<p>Classic rules • Falls cost a heart.</p>'}
-    <p>${touch.matches?'Tap':'Space'} to jump. Again to dash.<br>Ring a bell to refill your dash.</p>
-    ${run.night && !run.practice?'<p>'+(touch.matches?'Gift button':'↓ or S')+' to dive. Aim for green chimneys.<br>'+run.delivered+' delivered   ·   '+run.rings+(run.rings===1?' wreath':' wreaths')+'</p>':''}
-    ${profile.chain && !run.cozy && !run.practice?'<p>Personal bests   ·   '+profile.farthest+' m   ·   ×'+profile.chain+' chain</p>':''}
+    <div class="summary pause-meta"><span>${run.practice?'Wyrm practice':districts[run.leg%3]}</span><span>${run.meters}\u00a0m</span>${run.night && !run.practice?'<span>'+run.delivered+' delivered</span>':''}</div>
+    ${ruleLine}
+    <p class="pause-tip">${touch.matches?'Tap screen':'Space'} to jump &amp; dash${run.night && !run.practice?' · '+(touch.matches?'Dive':'↓ / S')+' at green chimneys':''}.</p>
+    ${profile.chain && !run.cozy && !run.practice?'<p class="pause-best">Bests: '+profile.farthest+'\u00a0m · ×'+profile.chain+' chain</p>':''}
     ${run.ghost?action('ghost',run.hideGhost?'Show ghost':'Hide ghost'):''}
-    ${run.cozy?action('endCozy','Finish run'):''}
     ${action('resume','Resume','ruby')}
+    ${run.cozy?action('endCozy','Finish run','cozy-finish'):''}
     ${row(action('retry','Restart'),action('home','Home'))}`,false)
 }
 function resume() {
@@ -438,29 +464,30 @@ function finish() {
   if(high.distance && profile.farthest && high.previous) wins.push('distance')
   if(high.chain && r.maxChain>=2) wins.push('chain')
   let result=wins.length?'New best '+wins.join(' + ')+'!':high.previous>=r.score?
-    format(high.previous+1-r.score)+' points to beat '+format(high.previous):'First score!'
-  if(r.cozy) result=format(r.stars)+(r.stars===1?' star':' stars')+(persistent?' saved':'')
+    pointsShort(high.previous+1-r.score,'to beat '+format(high.previous)):'First score!'
+  if(r.cozy) result=format(r.stars)+(r.stars===1?' star':' stars')+(persistent?' saved':'')+' · Play sets Best'
   if(challengeRun) result=r.score>challenge.score?'Challenge won!':r.score===challenge.score?'A tie!':
-    format(challenge.score+1-r.score)+' points to win'
+    pointsShort(challenge.score+1-r.score,'to win')
   const next=scarves.find(s=>s[2]>profile.stars)
   const unlocked=scarves.filter(s=>s[2]>bank && s[2]<=profile.stars).at(-1)
+  const starsNeed=next?next[2]-profile.stars:0
   const goal=unlocked?unlocked[0]+' scarf unlocked!':next?
-    (next[2]-profile.stars)+' stars to '+next[0]+' scarf':'All star scarves unlocked'
+    starsNeed+(starsNeed===1?' star to ':' stars to ')+next[0]+' scarf':'All star scarves unlocked'
   const daily=r.daily && r.version>1
   const miss=daily && r.nextMiss
-  const clue=miss ? (miss.low?'Stay low':'Follow the bells')+' for the gift at '+miss.at+' m.' : ''
-  const advice=r.strict && (r.done==='fall' || r.done==='frost') ? (r.done==='fall' && r.meters<35?'One fall ends the run. ':'')+lesson(r) : r.night && r.wyrm && !r.wyrm.resolved ?
+  const clue=miss ? (miss.low?'Stay low':'Follow the bells')+' for the gift at '+miss.at+'\u00a0m.' : ''
+  const advice=r.strict && (r.done==='fall' || r.done==='frost') ? (r.done==='fall' && (r.meters<35 || r.hearts===3 && r.meters<120)?'One fall ends the run (hearts absorb hits). ':'')+lesson(r) : r.night && r.wyrm && !r.wyrm.resolved ?
     'The wyrm needed '+(r.wyrm.need-r.wyrm.hits)+(r.wyrm.need-r.wyrm.hits===1?' more gold dash.':' more gold dashes.') :
     r.night && !r.delivered && r.missedStack
-    ? (touch.matches?'Tap the gift button':'Press ↓')+' at the green chimney near '+r.missedStack+' m.'
-    : lesson(r) || clue || (r.cozy || r.version===1?'':r.perfects+' perfect dashes. Can you land one more?')
+    ? (touch.matches?'Tap the Dive button':'Press ↓')+' at the green chimney near '+r.missedStack+'\u00a0m.'
+    : lesson(r) || clue || (r.cozy || r.version===1?'':r.perfects+(r.perfects===1?' perfect dash.':' perfect dashes.')+' Can you land one more?')
   const chase=r.ghost || high.route && presses.length>0
   const retry=r.cozy?'Play again':challengeRun?'Rematch':chase && !r.hideGhost?'Race my ghost':r.daily?'Retry daily':'Try again'
   const chain=r.maxChain ? '×'+r.maxChain+' chain' : 'No chain'
   modal(title,`
     <div class="stat">${format(r.score)}</div><b>${result}</b>
     <div class="summary">
-      <span>${r.meters}${r.daily?' / 720':''} m</span>
+      <span>${r.meters}${r.daily?' / 720':''}\u00a0m</span>
       <span>${chain}</span>
       <span>${r.night?r.delivered+(r.delivered===1?' home':' homes'):r.version===1 ? r.bells+' bells':r.perfects+' perfect'}</span>
     </div>
@@ -549,7 +576,7 @@ document.addEventListener('click',event=>{
     case 'share': share(); break
     case 'close': dismiss(); break
     case 'help': help(); break
-    case 'motion': profile.motion=!profile.motion;save();help();break
+    case 'motion': profile.motion=!profile.motion;save();help();panel.querySelector('[data-do=motion]')?.focus({preventScroll:true});break
     case 'scarves': wardrobe(); break
     case 'wear':
       profile.scarf=Number(button.dataset.index)
@@ -610,6 +637,7 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('blur',pause)
 document.addEventListener('visibilitychange',()=>{if(document.hidden) pause()})
 window.addEventListener('pagehide',save)
+motion.addEventListener('change',()=>{if(panel.open && panel.querySelector('[data-do=motion]')) help()})
 
 function frame(now) {
   const dt=Math.max(0,Math.min(.08,(now-last)/1000))
