@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Run } from '../public/run.js'
-import { deliveriesLeft, pointsShort, heartsMeta, motionLabel, lesson } from '../public/records.js'
+import { deliveriesLeft, pointsShort, cozyResultCopy, scoreResultCopy, heartsMeta, motionLabel, lesson } from '../public/records.js'
 
 test('delivery milestone labels always name deliveries with correct pluralization', () => {
   assert.equal(deliveriesLeft(3, true), '3 more deliveries to fly')
@@ -47,4 +47,17 @@ test('distance tips bind number and meter unit with a non-breaking space', () =>
   r.x = 450
   r.done = 'coal'
   assert.equal(lesson(r), 'At 45\u00a0m you clipped coal. Dash through it or land on top.')
+})
+
+test('cozy result copy explicitly states Cozy does not count toward Best', () => {
+  assert.equal(cozyResultCopy(4, true), '4 stars saved · Cozy doesn’t count toward Best')
+  assert.equal(cozyResultCopy(1, true), '1 star saved · Cozy doesn’t count toward Best')
+  assert.equal(cozyResultCopy(12, false), '12 stars · Cozy doesn’t count toward Best')
+})
+
+test('score result copy distinguishes new best, tied best, behind best, and first score', () => {
+  assert.equal(scoreResultCopy(500, { previous: 200 }, ['score']), 'New best score!')
+  assert.equal(scoreResultCopy(26, { previous: 26 }, []), 'Tied your best (26)!')
+  assert.equal(scoreResultCopy(25, { previous: 26 }, []), '2 points to beat 26')
+  assert.equal(scoreResultCopy(26, { previous: 0 }, []), 'First score!')
 })

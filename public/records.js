@@ -126,6 +126,17 @@ export function pointsShort(need, targetText) {
   return need.toLocaleString('en-US') + (need===1 ? ' point ' : ' points ') + targetText
 }
 
+export function cozyResultCopy(stars, isPersistent=true) {
+  return stars.toLocaleString('en-US') + (stars===1 ? ' star' : ' stars') + (isPersistent ? ' saved' : '') + ' · Cozy doesn’t count toward Best'
+}
+
+export function scoreResultCopy(score, high, wins) {
+  if(wins.length) return 'New best ' + wins.join(' + ') + '!'
+  if(high.previous > 0 && high.previous === score) return 'Tied your best (' + score.toLocaleString('en-US') + ')!'
+  if(high.previous > score) return pointsShort(high.previous + 1 - score, 'to beat ' + high.previous.toLocaleString('en-US'))
+  return 'First score!'
+}
+
 export function heartsMeta(r) {
   if(r.cozy) return { tag:'Rescues', label:'Unlimited rescues in Cozy mode' }
   if(r.strict) return {

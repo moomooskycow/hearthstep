@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="release" content="v1.1.0">
 <meta name="theme-color" content="#070e40">
 <title>Hearthstep • A Christmas rooftop run</title>
 <meta name="description" content="Jump, dash and ring the Christmas bells in a snowy rooftop adventure. Run forever or challenge a friend to today's route.">
@@ -39,7 +40,14 @@
     </div>
     <button data-do="village" id="village"><canvas id="town" width="44" height="32"></canvas>Village <span id="litCount"></span></button>
   </div>
-  <div class="legend"><span class="key">Space</span><span class="tap">Tap screen</span> to jump <span class="gem"></span> <span class="desktop-only">Again to dash</span><span class="tap">Tap again to dash</span></div>
+  <footer class="home-footer">
+    <div class="legend"><span class="key">Space</span><span class="tap">Tap anywhere</span> to jump <span class="gem"></span> <span class="desktop-only">Again to dash <span class="gem"></span> <span class="key">↓</span>/<span class="key">S</span> to dive</span><span class="tap">Tap again to dash</span></div>
+    <nav class="legal-links" aria-label="Legal">
+      <a href="/privacy">Privacy</a>
+      <span aria-hidden="true">·</span>
+      <a href="/terms">Terms</a>
+    </nav>
+  </footer>
 </main>
 <section id="hud" hidden aria-label="Run">
   <header class="bar">
@@ -63,7 +71,7 @@
       <button class="square" data-do="pause" title="Pause (Esc)" aria-label="Pause"><i data-icon="pause"></i></button>
     </div>
   </header>
-  <button id="dive" data-do="dive" hidden title="Dive or deliver (Down or S)"><i data-icon="gift"></i><span>Dive</span></button>
+  <button id="dive" data-do="dive" hidden title="Dive or deliver (Down or S)" aria-label="Dive"><i data-icon="gift"></i><span id="diveLabel">Dive</span><kbd class="dive-key desktop-only" aria-hidden="true">↓ / S</kbd></button>
   <div id="progress" hidden><div></div></div>
   <div id="banner" role="status"></div>
   <div id="hint"></div>

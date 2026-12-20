@@ -5,7 +5,7 @@ import {icon} from './pixel.js'
 import {drawFox} from './fox.js'
 import {quests,track,litCount,goal,paintHouse} from './village.js'
 import {audio} from './music.js'
-import { profile, persistent, prior, homeRace, save, results, updateRoute, lesson, deliveriesLeft, pointsShort, heartsMeta, motionLabel } from './records.js'
+import { profile, persistent, prior, homeRace, save, results, updateRoute, lesson, deliveriesLeft, pointsShort, cozyResultCopy, scoreResultCopy, heartsMeta, motionLabel } from './records.js'
 
 const $ = id => document.getElementById(id)
 const panel = $('panel')
@@ -208,7 +208,7 @@ function updateHud() {
     $('giftCount').setAttribute('aria-label',r.flight ? r.flight.hits+' of 3 wreaths' : r.charge+' of '+r.cost+' deliveries to fly')
     $('dive').classList.toggle('ready',!!r.chimney)
     const name=r.flight?'Down':r.chimney?'Deliver':'Dive'
-    const dive=$('dive').lastElementChild
+    const dive=$('diveLabel')
     if(dive.textContent!==name) {
       dive.textContent=name
       $('dive').setAttribute('aria-label',name)
@@ -220,19 +220,19 @@ function updateHud() {
     labelText('presentLabel',r.daily ? 'gifts' : found===1 ? 'gift' : 'gifts')
     $('giftCount').setAttribute('aria-label',r.daily ? found+' of 9 gifts' : found+(found===1?' gift':' gifts'))
   }
-  const label=touch.matches?'Tap screen':'Space'
+  const label=touch.matches?'Tap anywhere':'Space'
   const target=r.target
   const nearGift=r.items.find(i=>!i.gone && i.type==='gift' && i.x>r.x && i.x-r.x<260)
   const lessonOpen=r.bells<2 && r.t<5
   let hint=''
   r.cue=''
-  if(r.saveWindow) r.cue=touch.matches?'Tap to dash!':'Dash!'
+  if(r.saveWindow) r.cue=touch.matches?'Tap anywhere!':'Dash!'
   else if(r.floor && r.x>164 && r.x<239) r.cue=touch.matches?'Tap to jump!':'Jump!'
-  else if(target && lessonOpen && !r.gold && !r.wyrm) r.cue=touch.matches?'Tap to dash!':'Dash!'
+  else if(target && lessonOpen && !r.gold && !r.wyrm) r.cue=touch.matches?'Tap anywhere!':'Dash!'
   if(r.rush>0) hint='Star rush   ×2   '+Math.ceil(r.rush)+'s'
   else if(nearGift?.low && !r.banked[nearGift.index] && r.x<nearGift.x-75) hint='Stay low for the gift'
   else if(lessonOpen && r.floor) hint=label+' to jump'
-  else if(lessonOpen && r.airStep) hint=r.bells?(touch.matches?'Bell charged! Tap to dash':'Bell charged! Dash again'):(touch.matches?'Tap anywhere to dash':'Again to dash')
+  else if(lessonOpen && r.airStep) hint=r.bells?(touch.matches?'Bell charged! Tap anywhere to dash':'Bell charged! Dash again'):(touch.matches?'Tap anywhere to dash':'Again to dash')
   else if(r.version>1 && !r.perfects && r.bells>1 && r.t<14) hint='Dash on gold   +150'
   else if(challengeRun) hint='Target   '+format(challenge.score)
   else if(r.ghost && !r.hideGhost) {
@@ -242,12 +242,12 @@ function updateHud() {
   if(r.night) {
     if(r.flight) {
       r.cue=''
-      hint=r.x>r.flight.end-105 ? 'Landing…' : (touch.matches?'Tap screen':'Space')+' to rise   ·   Down to dip'
+      hint=r.x>r.flight.end-105 ? 'Landing…' : (touch.matches?'Tap anywhere':'Space')+' to rise   ·   Down to dip'
     } else if(r.chimney) {
       r.cue=touch.matches?'Tap Deliver!':'↓ Deliver!'
-      hint=r.charge+1===r.cost?'Deliver to fly!':touch.matches?'Tap the Deliver button':'Press ↓ to deliver'
+      hint=r.charge+1===r.cost?'Deliver to fly!':touch.matches?'Tap the Deliver button':'Press ↓ or S to deliver'
     } else if(!r.practice && !r.delivered && r.x>252 && r.x<455) {
-      hint=touch.matches?'Tap Dive at the chimney':'↓ to dive at the chimney'
+      hint=touch.matches?'Tap Dive at the chimney':'Press ↓ or S to dive at the chimney'
     } else if(!hint && r.delivered && !r.ghost && !challengeRun) {
       hint=deliveriesLeft(r.cost-r.charge,true)
     }
@@ -257,7 +257,7 @@ function updateHud() {
   if(span && r.items.some(i=>i.type==='bell' && !i.gone && i.x>Math.max(r.x,span.edge) && i.x<span.x)) {
     hint=span.wide===2?'Long gap   ·   Chain both bells':r.floor?'Blue arrows   ·   Jump, then dash':'Blue gap   ·   Dash to the bell'
     if(r.floor && span.edge-r.x<56) r.cue=touch.matches?'Tap to jump!':'Jump!'
-    else if(target) r.cue=touch.matches?'Tap to dash!':'Dash!'
+    else if(target) r.cue=touch.matches?'Tap anywhere!':'Dash!'
   }
   if(r.airBonus) hint='Deliver now   +'+format(r.airBonus)+' bonus'
   const chase=r.wyrm && !r.wyrm.resolved && !r.flight
@@ -290,7 +290,7 @@ function updateHud() {
     hint='Missed the roof'
   }
   let combo=r.flight?'':r.chain ? '×'+r.chain+'  '+(r.chain===1?'bell':'bells') : ''
-  if(!combo && !r.flight && r.strict && r.night && !r.practice && !r.falling) {
+  if(!combo && !r.flight && r.strict && r.night && !r.practice && !r.falling && r.meters>=40) {
     const next=['Blue gaps','Frost Wyrm','Lap '+(Math.floor(r.leg/3)+2)][r.leg%3]
     combo=next+' in '+((r.leg+1)*240-r.meters)+'\u00a0m'
   }
@@ -331,7 +331,7 @@ function practiceEnd(r) {
     <div class="lessonBells">${[0,1,2].map(i=>'<span class="'+(i<hits?'hit':'')+'">'+mark('bell')+'</span>').join('')}</div>
     <b>${hits}/3 gold dashes</b><p>${tip}</p>
     ${action('retry','Practice again','ruby')}
-    ${row(action('play','Play'),action('home','Home'))}`,false)
+    ${row(action('play','Start full run'),action('home','Home'))}`,false)
   audio.fx(win?'finish':'loss')
 }
 
@@ -345,10 +345,10 @@ function motionControl() {
 
 function help() {
   modal('How to play',`
-    <p class="lead"><b>${touch.matches?'Tap screen':'Space or click'}</b> to jump · <b>${touch.matches?'Tap again':'Press again'}</b> to dash · Stomp coal</p>
+    <p class="lead"><b>${touch.matches?'Tap anywhere':'Space or click'}</b> to jump · <b>${touch.matches?'Tap again':'Press again'}</b> to dash · <b>Land or dive</b> on coal to stomp</p>
     <p class="line">${mark('gift')}<span><b>Deliveries:</b> ${touch.matches?'Tap Dive':'Press ↓ or S'} at green chimneys. 3 deliveries launch a sleigh.</span></p>
     <p class="line">${mark('bell')}<span><b>Bells:</b> Refill your dash; gold adds +150. Deliver with 5+ bells for a big bonus.</span></p>
-    <p class="line">${mark('star')}<span><b>Sleigh:</b> ${touch.matches?'Tap screen':'Press Space'} to rise. Catch all 3 wreaths for +750 and a heart.</span></p>
+    <p class="line">${mark('star')}<span><b>Sleigh:</b> ${touch.matches?'Tap anywhere':'Press Space'} to rise. Catch all 3 wreaths for +750 and a heart.</span></p>
     <p class="line">${mark('gift')}<span><b>Daily Run:</b> 9 gifts carry over on retry. Collect all 9 to unlock Aurora.</span></p>
     <p class="line">${mark('moon')}<span><b>Rules:</b> Falls end Play &amp; Daily. Hearts absorb coal &amp; Wyrm hits. Cozy rescues falls.</span></p>
     <div class="row help-actions">${action('learn','Practice Frost Wyrm')}${motionControl()}</div>
@@ -426,7 +426,7 @@ function pause() {
   modal('Paused',`
     <div class="summary pause-meta"><span>${run.practice?'Wyrm practice':districts[run.leg%3]}</span><span>${run.meters}\u00a0m</span>${run.night && !run.practice?'<span>'+run.delivered+' delivered</span>':''}</div>
     ${ruleLine}
-    <p class="pause-tip">${touch.matches?'Tap screen':'Space'} to jump &amp; dash${run.night && !run.practice?' · '+(touch.matches?'Dive':'↓ / S')+' at green chimneys':''}.</p>
+    <p class="pause-tip">${touch.matches?'Tap anywhere':'Space'} to jump &amp; dash${run.night && !run.practice?' · '+(touch.matches?'Dive':'↓ / S')+' at green chimneys':''}.</p>
     ${profile.chain && !run.cozy && !run.practice?'<p class="pause-best">Bests: '+profile.farthest+'\u00a0m · ×'+profile.chain+' chain</p>':''}
     ${run.ghost?action('ghost',run.hideGhost?'Show ghost':'Hide ghost'):''}
     ${action('resume','Resume','ruby')}
@@ -463,9 +463,8 @@ function finish() {
   if(high.score && high.previous) wins.push('score')
   if(high.distance && profile.farthest && high.previous) wins.push('distance')
   if(high.chain && r.maxChain>=2) wins.push('chain')
-  let result=wins.length?'New best '+wins.join(' + ')+'!':high.previous>=r.score?
-    pointsShort(high.previous+1-r.score,'to beat '+format(high.previous)):'First score!'
-  if(r.cozy) result=format(r.stars)+(r.stars===1?' star':' stars')+(persistent?' saved':'')+' · Play sets Best'
+  let result=scoreResultCopy(r.score,high,wins)
+  if(r.cozy) result=cozyResultCopy(r.stars,persistent)
   if(challengeRun) result=r.score>challenge.score?'Challenge won!':r.score===challenge.score?'A tie!':
     pointsShort(challenge.score+1-r.score,'to win')
   const next=scarves.find(s=>s[2]>profile.stars)
