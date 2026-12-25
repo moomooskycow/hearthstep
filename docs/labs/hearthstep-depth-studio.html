@@ -1,0 +1,3785 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Hearthstep #depth Studio — 6 Playable Directions & Empirical Audit</title>
+<style>
+:root {
+  --bg: #080e22;
+  --bg-deep: #050918;
+  --surface: #0f1833;
+  --surface-2: #152144;
+  --surface-3: #1c2b56;
+  --border: rgba(210, 226, 255, 0.14);
+  --border-strong: rgba(210, 226, 255, 0.28);
+  --ink: #f7f2e7;
+  --ink-2: #c5d4ee;
+  --muted: #8ea2c8;
+  --ruby: #e83b54;
+  --ruby-soft: rgba(232, 59, 84, 0.16);
+  --gold: #f5c857;
+  --gold-soft: rgba(245, 200, 87, 0.16);
+  --mint: #3ee5b8;
+  --mint-soft: rgba(62, 229, 184, 0.15);
+  --cyan: #5ce1f6;
+  --cyan-soft: rgba(92, 225, 246, 0.15);
+  --plum: #b88cff;
+  --shadow: 0 18px 46px rgba(2, 6, 20, 0.55);
+  --shadow-sm: 0 4px 16px rgba(2, 6, 20, 0.35);
+  --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-pill: 999px;
+}
+
+[data-theme="light"] {
+  --bg: #f5f0e6;
+  --bg-deep: #ebe3d5;
+  --surface: #fffdf8;
+  --surface-2: #f4eee2;
+  --surface-3: #e8dfd0;
+  --border: rgba(20, 29, 58, 0.13);
+  --border-strong: rgba(20, 29, 58, 0.26);
+  --ink: #131b36;
+  --ink-2: #344166;
+  --muted: #586589;
+  --ruby: #c2223b;
+  --ruby-soft: rgba(194, 34, 59, 0.11);
+  --gold: #ad6d05;
+  --gold-soft: rgba(173, 109, 5, 0.12);
+  --mint: #0d7a5f;
+  --mint-soft: rgba(13, 122, 95, 0.12);
+  --cyan: #0b6b8d;
+  --cyan-soft: rgba(11, 107, 141, 0.12);
+  --plum: #6f42c1;
+  --shadow: 0 16px 40px rgba(24, 33, 66, 0.11);
+  --shadow-sm: 0 4px 14px rgba(24, 33, 66, 0.08);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+button, input, select {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  padding: 8px 13px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+  white-space: nowrap;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface-3);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+button.primary {
+  background: var(--ruby);
+  color: #fffaf4;
+  border-color: transparent;
+  box-shadow: 0 4px 16px rgba(232, 59, 84, 0.28);
+}
+button.primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  background: var(--ruby);
+}
+
+button.accent-mint {
+  background: var(--mint-soft);
+  border-color: var(--mint);
+  color: var(--mint);
+}
+button.accent-gold {
+  background: var(--gold-soft);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+button.active {
+  background: var(--surface-3);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.svg-ico {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* Ambient Header Canvas */
+#ambient-snow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 220px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.65;
+}
+
+.studio-wrap {
+  position: relative;
+  z-index: 1;
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 16px 20px 56px;
+}
+
+/* Header */
+.studio-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 14px;
+}
+
+.brand-block {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-crest {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, var(--ruby-soft), var(--gold-soft));
+  border: 1px solid var(--border-strong);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.brand-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.brand-title {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+  line-height: 1.1;
+}
+.brand-title em {
+  font-style: italic;
+  color: var(--gold);
+  font-weight: 400;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.pill.gold { border-color: var(--gold); color: var(--gold); background: var(--gold-soft); }
+.pill.mint { border-color: var(--mint); color: var(--mint); background: var(--mint-soft); }
+.pill.ruby { border-color: var(--ruby); color: var(--ruby); background: var(--ruby-soft); }
+.pill.cyan { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-soft); }
+
+.brand-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.seg-group {
+  display: inline-flex;
+  background: var(--bg-deep);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  gap: 3px;
+}
+
+.seg-group button {
+  min-height: 36px;
+  padding: 5px 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  border-radius: 7px;
+}
+.seg-group button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Scrollable Tabs */
+.tabs-shell {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+.tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 4px 2px 6px;
+}
+.tabs-bar::-webkit-scrollbar { display: none; }
+
+.tab-btn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.tab-btn .tab-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.tab-btn[aria-selected="true"] {
+  background: linear-gradient(135deg, var(--ruby-soft), var(--gold-soft));
+  border-color: var(--gold);
+  color: var(--ink);
+  box-shadow: 0 4px 18px rgba(245, 200, 87, 0.14);
+}
+.tab-btn[aria-selected="true"] .tab-num {
+  color: var(--gold);
+}
+
+/* Stage Viewport Switcher Frame */
+.stage-outer {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.stage-frame {
+  width: 100%;
+  transition: max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stage-frame.phone-mode {
+  max-width: 390px;
+  border-radius: 28px;
+  border: 2px solid var(--border-strong);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  padding: 0 10px 16px;
+  overflow: hidden;
+}
+
+.phone-chrome {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 8px 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.stage-frame.phone-mode .phone-chrome {
+  display: flex;
+}
+.phone-notch {
+  width: 72px;
+  height: 12px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+}
+
+/* Panels */
+.panel-view {
+  display: none;
+  animation: fadeSlide 0.22s ease;
+}
+.panel-view.active {
+  display: block;
+}
+
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.dir-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.dir-eyebrow {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin: 0 0 4px;
+}
+
+.dir-title {
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0 0 6px;
+  line-height: 1.15;
+}
+.dir-title em {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--cyan);
+}
+
+.dir-lead {
+  margin: 0;
+  color: var(--ink-2);
+  max-width: 74ch;
+  font-size: 14px;
+}
+
+.dir-meta-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Layout Grids */
+.split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.split-even {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.cards-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cards-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* Phone mode overrides (both simulated 390px AND actual <=760px viewport) */
+.stage-frame.phone-mode .dir-hero { padding: 13px 14px; }
+.stage-frame.phone-mode .dir-title { font-size: 20px; }
+.stage-frame.phone-mode .split-grid,
+.stage-frame.phone-mode .split-even,
+.stage-frame.phone-mode .cards-3,
+.stage-frame.phone-mode .cards-4 {
+  grid-template-columns: minmax(0, 1fr);
+}
+.stage-frame.phone-mode .cards-2-mobile {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.stage-frame.phone-mode button { min-height: 44px; }
+
+/* Card */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.card-title {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Interactive Canvas Box */
+.canvas-box {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: #070e28;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.canvas-box canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.canvas-hud-top {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+  flex-wrap: wrap;
+}
+
+.hud-chip {
+  background: rgba(8, 14, 34, 0.78);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 245, 220, 0.18);
+  color: #faf5e8;
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+[data-theme="light"] .hud-chip {
+  background: rgba(255, 253, 248, 0.88);
+  border-color: rgba(20, 29, 58, 0.18);
+  color: #131b36;
+}
+.hud-chip b { font-weight: 700; color: var(--gold); }
+.hud-chip .mint-val { color: var(--mint); font-weight: 700; }
+.hud-chip .cyan-val { color: var(--cyan); font-weight: 700; }
+
+.control-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+/* Scarf Swatches */
+.scarf-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.scarf-btn {
+  min-height: 36px;
+  padding: 5px 10px;
+  font-size: 12px;
+  border-radius: var(--radius-pill);
+}
+.scarf-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1px solid rgba(255,255,255,0.4);
+}
+.scarf-dot.aurora {
+  background: linear-gradient(135deg, #3ee5b8, #5ce1f6, #b88cff, #f5c857);
+}
+
+/* Telemetry Stats */
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.metric-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+.metric-k {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.metric-v {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 700;
+  margin-top: 2px;
+  line-height: 1.1;
+}
+.metric-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+/* Direction 02: Rhythm Histogram */
+.hist-bars {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 5px;
+  align-items: end;
+  height: 76px;
+  padding: 8px 6px 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.hist-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  gap: 3px;
+}
+.hist-fill {
+  width: 100%;
+  border-radius: 4px 4px 2px 2px;
+  min-height: 6px;
+  transition: height 0.25s ease;
+}
+
+/* Direction 03: Scrubber & Waypoints */
+.scrubber-wrap {
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.range-slider {
+  width: 100%;
+  accent-color: var(--gold);
+  cursor: pointer;
+  height: 28px;
+}
+.waypoint-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 10px;
+}
+.stage-frame.phone-mode .waypoint-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wp-btn {
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 8px 10px;
+  white-space: normal;
+  min-height: 54px;
+  line-height: 1.25;
+}
+.wp-btn .wp-m {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--gold);
+}
+.wp-btn .wp-t {
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.bar-track {
+  height: 10px;
+  border-radius: 99px;
+  background: var(--bg-deep);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.25s ease;
+}
+
+/* Direction 04: Living Village Diorama */
+.village-stage {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: linear-gradient(180deg, #091232 0%, #101f4c 52%, #182b5c 100%);
+}
+[data-theme="light"] .village-stage {
+  background: linear-gradient(180deg, #cfe0f5 0%, #e4eef9 52%, #f4efe6 100%);
+}
+.village-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.village-svg {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.house-node {
+  cursor: pointer;
+  transition: transform 0.18s ease, filter 0.18s ease;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+.house-node:hover {
+  transform: scale(1.07);
+}
+.house-node.selected {
+  filter: drop-shadow(0 0 8px var(--cyan));
+}
+.house-grid-mini {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.stage-frame.phone-mode .house-grid-mini {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.house-pill {
+  padding: 7px 9px;
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 12px;
+  white-space: normal;
+  line-height: 1.2;
+}
+.house-pill.is-lit {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+.house-pill.is-selected {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 1px var(--cyan);
+}
+
+/* Direction 05: Advent Gift Strip */
+.gift-strip {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 6px;
+}
+.stage-frame.phone-mode .gift-strip {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.gift-slot {
+  flex-direction: column;
+  padding: 9px 6px;
+  gap: 4px;
+  white-space: normal;
+  text-align: center;
+  min-height: 74px;
+}
+.gift-slot.fresh { border-color: var(--ruby); background: var(--ruby-soft); }
+.gift-slot.saved { border-color: var(--cyan); background: var(--cyan-soft); }
+.gift-slot.selected { box-shadow: 0 0 0 2px var(--gold); }
+.gift-slot .g-num { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.gift-slot .g-line { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* Direction 06: Phrase Composer */
+.phrase-slots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.stage-frame.phone-mode .phrase-slots {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.phrase-slot {
+  background: var(--surface-2);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.phrase-slot.active-bar {
+  border-style: solid;
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+.phrase-palette {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.stage-frame.phone-mode .phrase-palette {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.phrase-chip {
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 9px 10px;
+  white-space: normal;
+  line-height: 1.25;
+  min-height: 62px;
+}
+
+/* Tab 07: Empirical Audit */
+.audit-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.audit-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.audit-title {
+  font-family: var(--serif);
+  font-size: 16.5px;
+  font-weight: 700;
+  margin: 0;
+}
+.code-ref {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  background: var(--bg-deep);
+  border: 1px solid var(--border);
+  padding: 3px 7px;
+  border-radius: 6px;
+  color: var(--cyan);
+  word-break: break-word;
+}
+.audit-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  font-family: var(--mono);
+}
+table.data-table th, table.data-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+}
+table.data-table th:first-child, table.data-table td:first-child {
+  text-align: left;
+}
+table.data-table th {
+  background: var(--surface-2);
+  color: var(--muted);
+  font-weight: 600;
+}
+table.data-table tr.highlight-row {
+  background: var(--gold-soft);
+  color: var(--ink);
+}
+
+/* Native narrow screen responsiveness */
+@media (max-width: 920px) {
+  .split-grid, .split-even, .cards-3, .cards-4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .waypoint-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gift-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .phrase-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .phrase-palette { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+  .studio-wrap { padding: 10px 10px 44px; }
+  .studio-header { padding: 10px 12px; gap: 10px; }
+  .brand-title { font-size: 19px; }
+  .dir-hero { padding: 13px 14px; }
+  .dir-title { font-size: 21px; }
+  .card { padding: 12px; }
+  button { min-height: 44px; }
+  .seg-group button { min-height: 38px; padding: 5px 9px; font-size: 12px; }
+  .stage-frame.phone-mode { border: none; border-radius: 0; padding: 0; box-shadow: none; }
+  .stage-frame.phone-mode .phone-chrome { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  #ambient-snow { display: none; }
+}
+
+</style>
+</head>
+<body>
+<canvas id="ambient-snow" aria-hidden="true"></canvas>
+
+<div class="studio-wrap">
+  <header class="studio-header">
+    <div class="brand-block">
+      <div class="brand-crest" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+          <path d="M5 17L9 6l5 6 5-6 4 11-9 7-9-7z" fill="var(--ruby)" stroke="var(--gold)" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M11 16h6l-3 3.5L11 16z" fill="var(--ink)"/>
+          <circle cx="10.5" cy="13.5" r="1.2" fill="var(--gold)"/>
+          <circle cx="17.5" cy="13.5" r="1.2" fill="var(--gold)"/>
+          <path d="M14 2v3M9 3.5l1.5 2M19 3.5l-1.5 2" stroke="var(--gold)" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title-row">
+          <h1 class="brand-title">Hearthstep <em>#depth Studio</em></h1>
+          <span class="pill gold">v1.1.0 · ec7c8f6</span>
+          <span class="pill mint">50/50 tests</span>
+        </div>
+        <p class="brand-sub">6 playable product directions + empirical audit built on Hearthstep's real 120 Hz rooftop engine</p>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <div class="seg-group" role="group" aria-label="Viewport preview">
+        <button id="vp-desktop" type="button" aria-pressed="true" title="Desktop 1440px preview">
+          <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <span>Desktop 1440</span>
+        </button>
+        <button id="vp-phone" type="button" aria-pressed="false" title="Phone 390px preview">
+          <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+          <span>Phone 390</span>
+        </button>
+      </div>
+
+      <div class="seg-group" role="group" aria-label="Color theme">
+        <button id="theme-dark" type="button" aria-pressed="true" title="Midnight Belltown Dark">
+          <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <span>Dark</span>
+        </button>
+        <button id="theme-light" type="button" aria-pressed="false" title="Dawnspire Alabaster Light">
+          <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <span>Light</span>
+        </button>
+      </div>
+
+      <button id="audio-toggle" type="button" aria-pressed="false" title="Toggle D-major Web Audio bell synthesizer">
+        <svg class="svg-ico" id="audio-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
+        <span id="audio-label">Bell Synth: Off</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="tabs-shell" aria-label="Studio directions">
+    <div class="tabs-bar" role="tablist" id="studio-tabs">
+      <button class="tab-btn" role="tab" aria-selected="true" data-tab="dir1">
+        <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.2L20 9l-4.2 3.8L17 19l-5-3-5 3 1.2-6.2L4 9l5.8-.8L12 3z"/></svg>
+        <span class="tab-num">01</span><span>Lantern Sightline</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="dir2">
+        <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>
+        <span class="tab-num">02</span><span>Bellcarillon Lab</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="dir3">
+        <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+        <span class="tab-num">03</span><span>Ghost Cartography</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="dir4">
+        <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+        <span class="tab-num">04</span><span>Living Village</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="dir5">
+        <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M12 8H8.5a2.5 2.5 0 1 1 0-5C11 3 12 8 12 8zM12 8h3.5a2.5 2.5 0 1 0 0-5C13 3 12 8 12 8z"/></svg>
+        <span class="tab-num">05</span><span>Advent Gift Atlas</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="dir6">
+        <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+        <span class="tab-num">06</span><span>Phrase Composer</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="audit">
+        <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span class="tab-num">07</span><span>Audit &amp; Roadmap</span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="stage-outer">
+    <main class="stage-frame" id="stage-frame">
+      <div class="phone-chrome" aria-hidden="true">
+        <span>390 x 844</span>
+        <div class="phone-notch"></div>
+        <span>Touch Mode</span>
+      </div>
+
+      <!-- ==================== DIRECTION 01: LANTERN SIGHTLINE ==================== -->
+      <section class="panel-view active" id="panel-dir1" role="tabpanel">
+        <div class="dir-hero">
+          <div>
+            <p class="dir-eyebrow">Direction 01 · Playable Core Engine Prototype</p>
+            <h2 class="dir-title">Lantern Sightline <em>— Diegetic Gold Rings &amp; Carry Horizons</em></h2>
+            <p class="dir-lead">Hearthstep's gold dash window is just 28 world pixels (<code>dx in [48, 76]</code>, ~165 ms), and carrying a 5-bell chain past a chimney requires judging a 178 px horizon. Toggle <strong>Sightlines Enhanced vs. Classic v1.1.0</strong> while playing to feel the difference.</p>
+          </div>
+          <div class="dir-meta-pills">
+            <span class="pill cyan">Space / Tap: Jump + Dash</span>
+            <span class="pill mint">Down / S: Dive + Deliver</span>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">
+                <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                Live Rooftop Stage
+              </h3>
+              <div class="control-row">
+                <button id="d1-mode-play" type="button" class="active">Play</button>
+                <button id="d1-mode-cozy" type="button">Cozy</button>
+                <button id="d1-mode-wyrm" type="button">Wyrm Drill</button>
+              </div>
+            </div>
+
+            <div class="canvas-box" id="d1-canvas-box">
+              <canvas id="d1-canvas" width="840" height="420" aria-label="Playable Hearthstep Lantern Sightline prototype"></canvas>
+              <div class="canvas-hud-top">
+                <div class="hud-chip">
+                  <span>Score <b id="d1-score">0</b></span>
+                  <span>Dist <span class="cyan-val" id="d1-meters">0 m</span></span>
+                  <span>Chain <span class="mint-val" id="d1-chain">x0</span></span>
+                </div>
+                <div class="hud-chip">
+                  <span id="d1-deliv-label">Deliveries <b id="d1-deliv">0/3</b></span>
+                  <span id="d1-timing" class="cyan-val">Ready</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-bar">
+              <div class="control-row">
+                <button id="d1-btn-jump" type="button" class="primary">
+                  <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                  Jump / Dash
+                </button>
+                <button id="d1-btn-dive" type="button" class="accent-mint">
+                  <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+                  <span id="d1-dive-text">Dive / Deliver</span>
+                </button>
+                <button id="d1-btn-reset" type="button">Reset</button>
+              </div>
+              <div class="control-row">
+                <button id="d1-toggle-sight" type="button" class="accent-gold" aria-pressed="true">Sightlines: Enhanced</button>
+                <button id="d1-toggle-auto" type="button" aria-pressed="true">Auto-Pilot: On</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Live Physics &amp; Scarf Wardrobe</h3>
+              <span class="pill gold" id="d1-district">Belltown</span>
+            </div>
+
+            <div class="metric-grid" style="margin-bottom:12px;">
+              <div class="metric-box">
+                <div class="metric-k">Gold Rate</div>
+                <div class="metric-v" id="d1-gold-rate">--</div>
+                <div class="metric-sub" id="d1-gold-sub">0 gold / 0 bells</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-k">Air Express Bonus</div>
+                <div class="metric-v" id="d1-express-val">+0</div>
+                <div class="metric-sub">5+ bells -> chimney</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-k">Wyrm Resonance</div>
+                <div class="metric-v" id="d1-wyrm-val">0 / 3</div>
+                <div class="metric-sub">Gold grains streamed</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-k">Sleigh Meter</div>
+                <div class="metric-v" id="d1-sleigh-val">0 / 3</div>
+                <div class="metric-sub">Next flight threshold</div>
+              </div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <div class="metric-k" style="margin-bottom:6px;">Scarf Dye (Real <code>run.js:9-13</code> Palette)</div>
+              <div class="scarf-row" id="d1-scarves"></div>
+            </div>
+
+            <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:11px 12px;font-size:12.5px;color:var(--ink-2);">
+              <strong style="color:var(--gold);display:block;margin-bottom:4px;">What changes with Sightlines ON</strong>
+              1. A contracting harmonic ring converges onto locked bells as <code>dx</code> enters <code>[48, 76] px</code>.<br>
+              2. At <code>chain >= 2</code> near a chimney, a mint/gold horizon arc reveals if the next bell lies within <code>178 px</code>.<br>
+              3. Clicking or pressing <code>Space</code> / <code>Down</code> immediately hands control from Auto-Pilot to you.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== DIRECTION 02: BELLCARILLON LAB ==================== -->
+      <section class="panel-view" id="panel-dir2" role="tabpanel">
+        <div class="dir-hero">
+          <div>
+            <p class="dir-eyebrow">Direction 02 · Tactile Rhythm Instrument &amp; Wyrm Trainer</p>
+            <h2 class="dir-title">Bellcarillon Lab <em>— Mastering the 28 px Gold Gate</em></h2>
+            <p class="dir-lead">Turns Hearthstep's hidden gold-timing window (<code>run.js:93-96</code>) into a playable harmonic staff. Hit the gold gate at real Lap 1–4 velocities to stream golden grains into the Frost Wyrm's crystalline plates and warm its crown.</p>
+          </div>
+          <div class="dir-meta-pills">
+            <span class="pill gold">Gold Gate: 48–76 px</span>
+            <span class="pill cyan">Double-Bell Wide Gap Mode</span>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Harmonic Bell Staff &amp; Frost Wyrm</h3>
+              <div class="control-row">
+                <button class="d2-lap active" data-lap="1" type="button">Lap 1 (145 px/s)</button>
+                <button class="d2-lap" data-lap="2" type="button">Lap 2 (162)</button>
+                <button class="d2-lap" data-lap="3" type="button">Lap 3 (178)</button>
+                <button class="d2-lap" data-lap="4" type="button">Lap 4 (195)</button>
+              </div>
+            </div>
+
+            <div class="canvas-box">
+              <canvas id="d2-canvas" width="820" height="340" aria-label="Bellcarillon rhythm timing staff and Frost Wyrm"></canvas>
+              <div class="canvas-hud-top">
+                <div class="hud-chip">
+                  <span>Wyrm <b id="d2-wyrm-hits">0 / 3</b></span>
+                  <span>Streak <span class="mint-val" id="d2-streak">0</span></span>
+                </div>
+                <div class="hud-chip">
+                  <span id="d2-last-ms" class="cyan-val">Tap Space or Strike Bell</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="control-bar">
+              <div class="control-row">
+                <button id="d2-strike" type="button" class="primary" style="min-width:170px;">
+                  <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>
+                  Strike Gold Gate (Space)
+                </button>
+                <button id="d2-double-toggle" type="button" aria-pressed="false">Pattern: Single Bells</button>
+              </div>
+              <button id="d2-reset" type="button">Reset Histogram</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Timing Precision &amp; Gate Physics</h3>
+              <span class="pill cyan" id="d2-window-ms">193 ms window</span>
+            </div>
+
+            <div class="metric-grid" style="margin-bottom:12px;">
+              <div class="metric-box">
+                <div class="metric-k">Mean Offset</div>
+                <div class="metric-v" id="d2-mean-ms">--</div>
+                <div class="metric-sub">0 ms = dead center (62 px)</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-k">Gold Accuracy</div>
+                <div class="metric-v" id="d2-acc">--</div>
+                <div class="metric-sub" id="d2-tally">0 gold · 0 early · 0 late</div>
+              </div>
+            </div>
+
+            <div class="metric-k" style="margin-bottom:6px;">Last 12 Strikes (Early &lt;-&gt; Gold &lt;-&gt; Late)</div>
+            <div class="hist-bars" id="d2-hist" aria-label="Timing offset history"></div>
+
+            <div style="margin-top:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:11px 12px;font-size:12.5px;color:var(--ink-2);">
+              <strong style="color:var(--gold);display:block;margin-bottom:4px;">Why this fixes an empirical gap</strong>
+              In <code>public/run.js:181</code>, <code>Early/Late</code> telemetry is discarded outside Wyrm encounters, and Lap 4 shrinks the 28 px gold window from <strong>235 ms</strong> down to <strong>143 ms</strong>. Making the gate legible turns blind retries into deliberate cadence mastery.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== DIRECTION 03: GHOST CARTOGRAPHY ==================== -->
+      <section class="panel-view" id="panel-dir3" role="tabpanel">
+        <div class="dir-hero">
+          <div>
+            <p class="dir-eyebrow">Direction 03 · Post-Run Telemetry &amp; Replay Scrubber</p>
+            <h2 class="dir-title">Ghost Cartography <em>— Route Splits &amp; Codec Budget</em></h2>
+            <p class="dir-lead">Hearthstep runs a deterministic 120 Hz engine and encodes shareable ghosts, yet post-run shows only 3 raw stats and silently drops ghosts past ~590 inputs (<code>ghost.js:7,24</code>). Scrub across 720 m to watch where <strong>Steady Courier</strong> and <strong>High-Line Express</strong> diverge.</p>
+          </div>
+          <div class="dir-meta-pills">
+            <span class="pill gold">Real tests/night.mjs Profiles</span>
+            <span class="pill ruby">v4 590-Input Cliff Demo</span>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">720 m Elevation &amp; Score Divergence</h3>
+              <div class="control-row">
+                <button id="d3-play" type="button" class="primary">Play Scrub</button>
+                <button id="d3-compare" type="button" class="accent-gold">Compare: Steady vs Express</button>
+              </div>
+            </div>
+
+            <div class="canvas-box">
+              <canvas id="d3-canvas" width="820" height="310" aria-label="720 meter ghost elevation and divergence graph"></canvas>
+              <div class="canvas-hud-top">
+                <div class="hud-chip">
+                  <span>Position <b id="d3-pos">0 m</b></span>
+                  <span id="d3-dist-name" class="cyan-val">Belltown</span>
+                </div>
+                <div class="hud-chip">
+                  <span>Delta <b id="d3-delta">+0 pts</b></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="scrubber-wrap">
+              <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-bottom:4px;">
+                <span>0 m · Belltown</span>
+                <span>240 m · Evergreen Wood</span>
+                <span>480 m · Dawnspire</span>
+                <span>720 m · Lap 2</span>
+              </div>
+              <input id="d3-slider" class="range-slider" type="range" min="0" max="720" value="355" aria-label="Scrub distance in meters">
+              <div class="waypoint-list" id="d3-waypoints"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Split Breakdown &amp; v4 Replay Codec</h3>
+              <span class="pill cyan" id="d3-leader">Express +3,210</span>
+            </div>
+
+            <div id="d3-bars" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;"></div>
+
+            <div style="border-top:1px solid var(--border);padding-top:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span class="metric-k">Empirical v4 Varint Codec Budget (<code>ghost.js:7</code>)</span>
+                <span class="pill" id="d3-codec-badge">420 inputs · Safe</span>
+              </div>
+              <input id="d3-inputs-slider" class="range-slider" type="range" min="50" max="1150" value="420" aria-label="Simulated run input count">
+              <div class="metric-grid" style="margin-top:8px;">
+                <div class="metric-box">
+                  <div class="metric-k">v4 URL Token</div>
+                  <div class="metric-v" id="d3-v4-chars">854 ch</div>
+                  <div class="metric-sub" id="d3-v4-status">Fits 1,200 char cap</div>
+                </div>
+                <div class="metric-box">
+                  <div class="metric-k">Proposed v5 RLE</div>
+                  <div class="metric-v" id="d3-v5-chars">498 ch</div>
+                  <div class="metric-sub">Fits 2,200+ inputs</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== DIRECTION 04: LIVING VILLAGE ==================== -->
+      <section class="panel-view" id="panel-dir4" role="tabpanel">
+        <div class="dir-hero">
+          <div>
+            <p class="dir-eyebrow">Direction 04 · Spatial Snowglobe Quest Diorama</p>
+            <h2 class="dir-title">Living Village <em>— 12 Alpine Landmarks That Breathe</em></h2>
+            <p class="dir-lead">Replaces the cramped 4x3 modal grid (<code>main.js:358-380</code>) with an explorable snowbound hillside containing all 12 real feats from <code>village.js:3-16</code>. Light buildings to ignite warm smoke, lantern sightlines, and the 12/12 Aurora Stardust Ribbon.</p>
+          </div>
+          <div class="dir-meta-pills">
+            <span class="pill gold" id="d4-lit-pill">5 / 12 Lit</span>
+            <span class="pill mint">Houses 1–6: Cozy + Play</span>
+            <span class="pill ruby">Houses 7–12: Play Only</span>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Belltown to Dawnspire Hillside</h3>
+              <div class="control-row">
+                <button class="d4-filter active" data-filter="all" type="button">All 12</button>
+                <button class="d4-filter" data-filter="cozy" type="button">Cozy (1–6)</button>
+                <button class="d4-filter" data-filter="play" type="button">Play (7–12)</button>
+                <button id="d4-animate" type="button" class="accent-gold">Animate 0 -&gt; 12</button>
+              </div>
+            </div>
+
+            <div class="village-stage" id="d4-stage">
+              <canvas id="d4-particles" class="village-canvas" width="800" height="390" aria-hidden="true"></canvas>
+              <svg id="d4-svg" class="village-svg" viewBox="0 0 800 390" role="img" aria-label="Interactive 12-building Hearthstep snowbound village"></svg>
+            </div>
+
+            <div class="control-bar">
+              <span style="font-size:12.5px;color:var(--muted);" id="d4-status-line">Click any landmark to inspect, toggle its lights, or pin it to your HUD.</span>
+              <div class="control-row">
+                <button id="d4-light-all" type="button" class="accent-mint">Light All 12 (Aurora Trail)</button>
+                <button id="d4-clear-all" type="button">Reset Night</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title" id="d4-detail-name">Candle Cottage</h3>
+              <span class="pill gold" id="d4-detail-badge">House 01 · Cozy</span>
+            </div>
+
+            <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px;">
+              <div class="metric-k">Feat Requirement (<code>village.js</code>)</div>
+              <div style="font-size:15px;font-weight:700;margin:4px 0;" id="d4-detail-task">Deliver to a chimney</div>
+              <div style="font-size:12.5px;color:var(--muted);" id="d4-detail-note">Single-run feat. Grinding never substitutes for mastery.</div>
+              <div class="control-row" style="margin-top:10px;">
+                <button id="d4-toggle-lit" type="button" class="primary">Toggle Landmark Light</button>
+                <button id="d4-pin-goal" type="button" class="accent-gold">Pin to Run HUD</button>
+              </div>
+            </div>
+
+            <div class="metric-k" style="margin-bottom:6px;">All 12 Landmarks</div>
+            <div class="house-grid-mini" id="d4-mini-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== DIRECTION 05: ADVENT GIFT ATLAS ==================== -->
+      <section class="panel-view" id="panel-dir5" role="tabpanel">
+        <div class="dir-hero">
+          <div>
+            <p class="dir-eyebrow">Direction 05 · Daily Run 9-Gift Tactical Planner</p>
+            <h2 class="dir-title">Advent Gift Atlas <em>— Solving the Low-Gift Fork</em></h2>
+            <p class="dir-lead">Directly answers <code>PLAYTEST.md</code>'s open UX question: <em>"Can someone who misses a low gift work out how to get it on the next try?"</em> Inspect all 9 verses from <code>course.js</code>, compare High Bell vs. Low Roof lines, and bank 9/9 to unlock the Aurora scarf.</p>
+          </div>
+          <div class="dir-meta-pills">
+            <span class="pill ruby">Crimson: Fresh Find</span>
+            <span class="pill cyan">Cyan: Banked</span>
+            <span class="pill gold">9/9: Aurora Scarf</span>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-head">
+            <h3 class="card-title">Daily Route Seed &amp; 9-Present Advent Strip</h3>
+            <div class="control-row">
+              <button class="d5-seed active" data-seed="2026-12-17" type="button">2026-12-17</button>
+              <button class="d5-seed" data-seed="2026-12-25" type="button">2026-12-25</button>
+              <button class="d5-seed" data-seed="2027-01-01" type="button">2027-01-01</button>
+              <button id="d5-bank-all" type="button" class="accent-gold">Bank All 9 (Unlock Aurora)</button>
+            </div>
+          </div>
+          <div class="gift-strip" id="d5-strip"></div>
+        </div>
+
+        <div class="split-grid">
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title" id="d5-verse-title">Verse 1 · Carol (High Line)</h3>
+              <div class="control-row">
+                <button id="d5-line-high" type="button" class="active">Simulate High Bell Line</button>
+                <button id="d5-line-low" type="button">Simulate Low Roof Line</button>
+              </div>
+            </div>
+            <div class="canvas-box">
+              <canvas id="d5-canvas" width="760" height="280" aria-label="Interactive high vs low gift trajectory preview"></canvas>
+            </div>
+            <div class="control-bar">
+              <span id="d5-tactic-text" style="font-size:12.5px;color:var(--ink-2);"></span>
+              <button id="d5-toggle-bank" type="button" class="primary">Bank This Present</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Aurora Scarf Unlock Preview</h3>
+              <span class="pill gold" id="d5-count-pill">3 / 9 Banked</span>
+            </div>
+            <div class="canvas-box" style="margin-bottom:10px;">
+              <canvas id="d5-aurora-canvas" width="420" height="175" aria-label="Aurora scarf unlock progress visualization"></canvas>
+            </div>
+            <div class="metric-grid">
+              <div class="metric-box">
+                <div class="metric-k">Course Shape</div>
+                <div class="metric-v" id="d5-shape-name" style="font-size:18px;">carol</div>
+                <div class="metric-sub" id="d5-shape-meta">3 bells · High gift</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-k">Next Retry Clue</div>
+                <div class="metric-v" id="d5-clue-dist" style="font-size:18px;">65 m</div>
+                <div class="metric-sub" id="d5-clue-dir">Follow the bells</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== DIRECTION 06: PHRASE COMPOSER ==================== -->
+      <section class="panel-view" id="panel-dir6" role="tabpanel">
+        <div class="dir-hero">
+          <div>
+            <p class="dir-eyebrow">Direction 06 · Shareable Course Architect &amp; Forever-Loop</p>
+            <h2 class="dir-title">Phrase Composer <em>— Snap, Preview &amp; Share Rooftop Routes</em></h2>
+            <p class="dir-lead">Hearthstep's night mode is driven by 11 modular rooftop phrases (<code>delivery.js:4-18</code>). Exposing a tactile 4-bar Course Composer turns a finite village into an infinite community challenge studio with live physics preview.</p>
+          </div>
+          <div class="dir-meta-pills">
+            <span class="pill mint">Deterministic Seed Export</span>
+            <span class="pill gold">Live Physics Simulation</span>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">4-Bar Rooftop Sequence (Click a Slot, Then Pick a Phrase)</h3>
+              <div class="control-row">
+                <button id="d6-run-btn" type="button" class="primary">Run Composed Course</button>
+                <button id="d6-rand-btn" type="button">Shuffle</button>
+              </div>
+            </div>
+
+            <div class="phrase-slots" id="d6-slots" style="margin-bottom:12px;"></div>
+
+            <div class="canvas-box" style="margin-bottom:12px;">
+              <canvas id="d6-canvas" width="820" height="270" aria-label="Live preview of composed Hearthstep course"></canvas>
+              <div class="canvas-hud-top">
+                <div class="hud-chip">
+                  <span>Seed <b id="d6-seed-code">hs4-CEWS</b></span>
+                  <span id="d6-run-status" class="mint-val">Previewing</span>
+                </div>
+                <div class="hud-chip">
+                  <span>Projected <b id="d6-proj-score">12,450</b></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="metric-k" style="margin-bottom:6px;">Phrase Archetype Library (Based on <code>delivery.js:4-18</code>)</div>
+            <div class="phrase-palette" id="d6-palette"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Course Telemetry &amp; Export</h3>
+              <span class="pill cyan" id="d6-risk-badge">Balanced Risk</span>
+            </div>
+
+            <div class="metric-grid" style="margin-bottom:12px;">
+              <div class="metric-box">
+                <div class="metric-k">Steady Courier</div>
+                <div class="metric-v" id="d6-steady-pts">11,200</div>
+                <div class="metric-sub">Deliver every chimney</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-k">High-Chain Carry</div>
+                <div class="metric-v" id="d6-carry-pts">14,900</div>
+                <div class="metric-sub">5+ bell express ceiling</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-k">Gap Hazard Index</div>
+                <div class="metric-v" id="d6-gap-risk">38%</div>
+                <div class="metric-sub">Wide spans + coal density</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-k">Lap Pace</div>
+                <div class="metric-v" id="d6-pace-val">Lap 2</div>
+                <div class="metric-sub" id="d6-pace-sub">162 px/s · Strict</div>
+              </div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <div class="metric-k" style="margin-bottom:6px;">Lap Speed &amp; Ruleset</div>
+              <div class="control-row">
+                <button class="d6-lap" data-lap="1" type="button">Lap 1</button>
+                <button class="d6-lap active" data-lap="2" type="button">Lap 2</button>
+                <button class="d6-lap" data-lap="3" type="button">Lap 3</button>
+                <button class="d6-lap" data-lap="4" type="button">Lap 4</button>
+                <button id="d6-strict-toggle" type="button" class="accent-gold">Rules: Strict</button>
+              </div>
+            </div>
+
+            <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:11px 12px;">
+              <div class="metric-k" style="margin-bottom:5px;">Shareable Course Link</div>
+              <code id="d6-share-url" style="display:block;font-family:var(--mono);font-size:11.5px;color:var(--cyan);word-break:break-all;margin-bottom:8px;"></code>
+              <button id="d6-copy-btn" type="button" class="accent-mint" style="width:100%;">Copy Course Seed</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 07: EMPIRICAL AUDIT & ROADMAP ==================== -->
+      <section class="panel-view" id="panel-audit" role="tabpanel">
+        <div class="dir-hero">
+          <div>
+            <p class="dir-eyebrow">Empirical Codebase Audit · hearthstep@v1.1.0 (ec7c8f6)</p>
+            <h2 class="dir-title">Honest Audit &amp; <em>3-Horizon Ship Roadmap</em></h2>
+            <p class="dir-lead">Every finding below was verified directly in source files, Node 24 test runners (50/50 pass), 40-seed v4 balance sweeps, and live headless Chrome measurements across <code>1440x900</code>, <code>1280x720</code>, <code>390x844</code>, and <code>667x375</code>.</p>
+          </div>
+          <div class="dir-meta-pills">
+            <span class="pill mint">0 Chrome Console Errors</span>
+            <span class="pill gold">5,215 Total LOC</span>
+            <span class="pill ruby">8 Verified Findings</span>
+          </div>
+        </div>
+
+        <div class="cards-4 cards-2-mobile" style="margin-bottom:14px;">
+          <div class="metric-box">
+            <div class="metric-k">Unit &amp; Replay Tests</div>
+            <div class="metric-v" style="color:var(--mint);">50 / 50</div>
+            <div class="metric-sub">node --test (3.14 s)</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-k">Small Touch Targets</div>
+            <div class="metric-v" style="color:var(--ruby);">7 controls</div>
+            <div class="metric-sub">34–36 px at 667x375</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-k">v4 Ghost Silent Cliff</div>
+            <div class="metric-v" style="color:var(--gold);">~590 inputs</div>
+            <div class="metric-sub">MAX_LENGTH=1200 drops replay</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-k">390px HUD Clearance</div>
+            <div class="metric-v" style="color:var(--cyan);">9–10 px</div>
+            <div class="metric-sub">Tight under 5-digit scores</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-head">
+            <h3 class="card-title">Verified Findings (Exact <code>file:line</code> Evidence)</h3>
+            <div class="control-row" id="audit-filters">
+              <button class="audit-f active" data-cat="all" type="button">All (8)</button>
+              <button class="audit-f" data-cat="bug" type="button">Bugs &amp; A11y (4)</button>
+              <button class="audit-f" data-cat="ux" type="button">Telemetry &amp; UX (2)</button>
+              <button class="audit-f" data-cat="depth" type="button">Replayability (2)</button>
+            </div>
+          </div>
+          <div id="audit-list" style="display:grid;gap:10px;"></div>
+        </div>
+
+        <div class="split-even">
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Empirical Balance Sweep (<code>node tests/night.mjs 40 4</code>)</h3>
+              <span class="pill cyan">40 v4 Seeds · 720 m</span>
+            </div>
+            <div class="audit-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Policy</th><th>720 m</th><th>Mean Pts</th><th>Homes</th><th>Chain</th><th>Bonuses</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Tap 250 ms</td><td>0/40</td><td>455</td><td>0.0</td><td>3.0</td><td>0</td></tr>
+                  <tr><td>Tap 500 ms</td><td>0/40</td><td>1,732</td><td>0.0</td><td>4.5</td><td>0</td></tr>
+                  <tr><td>Tap 650 ms</td><td>0/40</td><td>1,566</td><td>0.0</td><td>4.5</td><td>0</td></tr>
+                  <tr><td>Air (skip homes)</td><td>39/40</td><td>10,788</td><td>0.0</td><td>5.3</td><td>0</td></tr>
+                  <tr class="highlight-row"><td>Steady Deliver</td><td>40/40</td><td>20,159</td><td>9.0</td><td>3.4</td><td>0</td></tr>
+                  <tr class="highlight-row"><td>Carry Chain (5+)</td><td>39/40</td><td>18,982</td><td>6.8</td><td>5.2</td><td>16</td></tr>
+                  <tr><td>Stomp + Deliver</td><td>40/40</td><td>19,575</td><td>9.0</td><td>3.4</td><td>0</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0;">Carry Chain earns 16 air-delivery bonuses (+3,500+) and higher peaks, yet trails Steady Deliver on average because the live UI never signals whether the next bell past a chimney lies inside the 178 px carry horizon.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">3-Horizon Ship Roadmap</h3>
+              <span class="pill gold">Prioritized by Leverage</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;">
+              <div style="background:var(--surface-2);border:1px solid var(--border);border-left:3px solid var(--ruby);border-radius:8px;padding:10px 12px;">
+                <strong style="color:var(--ruby);">Horizon 1 · Ship-Ready Fixes (1–2 days)</strong>
+                <div style="color:var(--ink-2);margin-top:4px;">Fix 667x375 landscape touch targets (&gt;=44 px) and <code>h1</code>/<code>.bar</code> clearance; surface a clear toast instead of silently deleting ghosts past 590 inputs; harden <code>records.js:13-15</code> JSON recovery; add Music vs. SFX faders.</div>
+              </div>
+              <div style="background:var(--surface-2);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:8px;padding:10px 12px;">
+                <strong style="color:var(--gold);">Horizon 2 · Diegetic Sightlines &amp; Telemetry (1 week)</strong>
+                <div style="color:var(--ink-2);margin-top:4px;">Ship Direction 01's contracting gold ring + 178 px carry-horizon indicator, Direction 02's standalone Bellcarillon cadence drill, and Direction 03's 720 m post-run Ghost Split strip with RLE v5 replay codec.</div>
+              </div>
+              <div style="background:var(--surface-2);border:1px solid var(--border);border-left:3px solid var(--mint);border-radius:8px;padding:10px 12px;">
+                <strong style="color:var(--mint);">Horizon 3 · Living Village &amp; Forever Loop (2 weeks)</strong>
+                <div style="color:var(--ink-2);margin-top:4px;">Upgrade the 12-house modal into Direction 04's Living Alpine Village diorama, embed Direction 05's interactive Low/High Daily Gift preview on the scorecard, and launch Direction 06's shareable 4-Bar Phrase Composer.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const state = {
+    theme: 'dark',
+    viewport: 'desktop',
+    tab: 'dir1',
+    audioOn: false
+  };
+
+  // ==================== WEB AUDIO D-MAJOR BELL SYNTH (ZERO ASSETS) ====================
+  let actx = null;
+  const D_MAJOR_HZ = [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99, 880.00, 1174.66];
+
+  function ensureAudio() {
+    if (!state.audioOn) return null;
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) actx = new AC();
+    }
+    if (actx && actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+
+  function playTone(freq, dur = 0.28, gainPeak = 0.14, type = 'triangle', slideTo = null) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(gainPeak, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  function playSfx(kind, chain = 1) {
+    if (!state.audioOn) return;
+    const idx = Math.min(D_MAJOR_HZ.length - 1, Math.max(0, chain % D_MAJOR_HZ.length));
+    if (kind === 'jump') playTone(310, 0.14, 0.08, 'sine', 490);
+    else if (kind === 'dash') playTone(587.33, 0.16, 0.09, 'triangle', 440);
+    else if (kind === 'bell') {
+      playTone(D_MAJOR_HZ[idx], 0.45, 0.11, 'sine');
+      playTone(D_MAJOR_HZ[idx] * 2, 0.25, 0.05, 'triangle');
+    } else if (kind === 'gold') {
+      const f = D_MAJOR_HZ[Math.min(idx + 2, D_MAJOR_HZ.length - 1)];
+      playTone(f, 0.52, 0.13, 'sine');
+      playTone(f * 1.5, 0.38, 0.08, 'triangle');
+      setTimeout(() => playTone(f * 2, 0.3, 0.06, 'sine'), 45);
+    } else if (kind === 'deliver') {
+      playTone(440, 0.3, 0.1, 'triangle');
+      setTimeout(() => playTone(587.33, 0.36, 0.11, 'sine'), 55);
+      setTimeout(() => playTone(739.99, 0.42, 0.1, 'sine'), 110);
+    } else if (kind === 'miss') {
+      playTone(220, 0.22, 0.09, 'sawtooth', 140);
+    } else if (kind === 'charm') {
+      [587.33, 739.99, 880, 1174.66].forEach((f, i) => setTimeout(() => playTone(f, 0.48, 0.1, 'sine'), i * 65));
+    }
+  }
+
+  // ==================== CHROME SWITCHERS ====================
+  function setTheme(theme) {
+    state.theme = theme;
+    document.documentElement.setAttribute('data-theme', theme);
+    $('theme-dark').setAttribute('aria-pressed', String(theme === 'dark'));
+    $('theme-light').setAttribute('aria-pressed', String(theme === 'light'));
+    if (window._redrawStaticPanels) window._redrawStaticPanels();
+  }
+
+  function setViewport(vp) {
+    state.viewport = vp;
+    $('vp-desktop').setAttribute('aria-pressed', String(vp === 'desktop'));
+    $('vp-phone').setAttribute('aria-pressed', String(vp === 'phone'));
+    $('stage-frame').classList.toggle('phone-mode', vp === 'phone');
+    if (window._redrawStaticPanels) window._redrawStaticPanels();
+  }
+
+  function setTab(tabId) {
+    state.tab = tabId;
+    document.querySelectorAll('#studio-tabs .tab-btn').forEach(btn => {
+      const active = btn.dataset.tab === tabId;
+      btn.setAttribute('aria-selected', String(active));
+      if (active) btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    });
+    document.querySelectorAll('.panel-view').forEach(p => {
+      p.classList.toggle('active', p.id === 'panel-' + tabId);
+    });
+    if (window._redrawStaticPanels) window._redrawStaticPanels();
+  }
+
+  $('theme-dark').addEventListener('click', () => setTheme('dark'));
+  $('theme-light').addEventListener('click', () => setTheme('light'));
+  $('vp-desktop').addEventListener('click', () => setViewport('desktop'));
+  $('vp-phone').addEventListener('click', () => setViewport('phone'));
+  $('audio-toggle').addEventListener('click', () => {
+    state.audioOn = !state.audioOn;
+    $('audio-toggle').setAttribute('aria-pressed', String(state.audioOn));
+    $('audio-label').textContent = state.audioOn ? 'Bell Synth: On' : 'Bell Synth: Off';
+    $('audio-ico').innerHTML = state.audioOn
+      ? '<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>'
+      : '<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/>';
+    if (state.audioOn) playSfx('gold', 3);
+  });
+
+  document.querySelectorAll('#studio-tabs .tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => setTab(btn.dataset.tab));
+  });
+
+  // ==================== AMBIENT MEANINGFUL HEADER PARTICLES ====================
+  const ambCanvas = $('ambient-snow');
+  const ambCtx = ambCanvas.getContext('2d');
+  const ambGrains = Array.from({ length: 42 }, (_, i) => ({
+    x: (i * 97.3) % 1,
+    y: (i * 41.7) % 1,
+    r: 1.1 + (i % 3) * 0.7,
+    v: 0.018 + (i % 5) * 0.008,
+    gold: i % 6 === 0
+  }));
+
+  function tickAmbient(now) {
+    if (!reducedMotion.matches) {
+      const w = ambCanvas.width = innerWidth;
+      const h = ambCanvas.height = 220;
+      ambCtx.clearRect(0, 0, w, h);
+      const isLight = state.theme === 'light';
+      for (const g of ambGrains) {
+        g.x = (g.x + g.v * 0.04) % 1;
+        g.y = (g.y + g.v * 0.05) % 1;
+        const px = g.x * w + Math.sin(now * 0.001 + g.y * 8) * 10;
+        const py = g.y * h;
+        ambCtx.globalAlpha = (1 - g.y) * (isLight ? 0.35 : 0.45);
+        ambCtx.fillStyle = g.gold ? (isLight ? '#b37409' : '#f5c857') : (isLight ? '#5c7399' : '#cfe6ff');
+        ambCtx.beginPath();
+        ambCtx.arc(px, py, g.r, 0, Math.PI * 2);
+        ambCtx.fill();
+      }
+      ambCtx.globalAlpha = 1;
+    }
+    requestAnimationFrame(tickAmbient);
+  }
+  requestAnimationFrame(tickAmbient);
+
+  // Palette helper for canvas stages
+  function stagePalette() {
+    if (state.theme === 'light') {
+      return {
+        skyTop: '#bdd6f2', skyMid: '#ddeaf8', skyBot: '#f7f1e5',
+        hill1: '#a2bddb', hill2: '#88a8cc',
+        roofWall: '#35446b', roofTile: '#8b2f45', roofTile2: '#1f645e', roofTile3: '#5a498a',
+        snow: '#ffffff', snowShade: '#cfe1f5',
+        windowLit: '#ffbf36', windowOff: '#233054',
+        ink: '#151d3b', text: '#141c38', muted: '#4f5d80',
+        gold: '#c77f00', goldBright: '#f5b800', cyan: '#0b7ca3', mint: '#0d8a6b', ruby: '#c9263e'
+      };
+    }
+    return {
+      skyTop: '#060c24', skyMid: '#0e1b44', skyBot: '#1b2c5e',
+      hill1: '#101d47', hill2: '#17295d',
+      roofWall: '#1b2449', roofTile: '#682442', roofTile2: '#134c49', roofTile3: '#4c3b7a',
+      snow: '#f4fbff', snowShade: '#96b4e6',
+      windowLit: '#ffc645', windowOff: '#121a39',
+      ink: '#080c1f', text: '#f7f2e7', muted: '#93a7cc',
+      gold: '#f5c857', goldBright: '#ffe47a', cyan: '#5ce1f6', mint: '#3ee5b8', ruby: '#ee3b54'
+    };
+  }
+
+  // Helper to draw crisp stylized Hearthstep Fox
+  function drawStylizedFox(ctx, x, y, t, scarfColor, pose, isAurora) {
+    ctx.save();
+    ctx.translate(x, y);
+    const bob = pose === 'run' ? Math.sin(t * 16) * 2.2 : 0;
+    const tilt = pose === 'dash' ? 0.14 : pose === 'dive' ? 0.45 : pose === 'jump' ? -0.15 : 0;
+    ctx.rotate(tilt);
+
+    // Scarf ribbon trail
+    const sCol = isAurora
+      ? `hsl(${(t * 140) % 360}, 86%, 68%)`
+      : scarfColor;
+    ctx.strokeStyle = sCol;
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-4, -14 + bob);
+    for (let i = 1; i <= 5; i++) {
+      ctx.lineTo(-4 - i * 6.5, -13 + bob + Math.sin(t * 14 - i * 0.9) * (2.5 + i * 0.6));
+    }
+    ctx.stroke();
+
+    // Fluffy tail
+    ctx.fillStyle = '#e86f2c';
+    ctx.beginPath();
+    ctx.ellipse(-13, -10 + bob, 9, 4.5, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff8ec';
+    ctx.beginPath();
+    ctx.ellipse(-19, -12 + bob, 4, 2.8, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Body
+    ctx.fillStyle = '#ee7b30';
+    ctx.beginPath();
+    ctx.roundRect(-10, -17 + bob, 18, 12, 5);
+    ctx.fill();
+    // Cream chest
+    ctx.fillStyle = '#fff5e2';
+    ctx.beginPath();
+    ctx.roundRect(1, -14 + bob, 7, 8, 3);
+    ctx.fill();
+
+    // Legs
+    ctx.strokeStyle = '#331c29';
+    ctx.lineWidth = 3;
+    const stride = pose === 'run' ? Math.sin(t * 16) * 5 : 2;
+    ctx.beginPath();
+    ctx.moveTo(-5, -6 + bob); ctx.lineTo(-5 - stride, 0);
+    ctx.moveTo(4, -6 + bob); ctx.lineTo(4 + stride, 0);
+    ctx.stroke();
+
+    // Head
+    ctx.fillStyle = '#f28234';
+    ctx.beginPath();
+    ctx.roundRect(1, -26 + bob, 13, 11, 4);
+    ctx.fill();
+    // Ear
+    ctx.beginPath();
+    ctx.moveTo(3, -25 + bob); ctx.lineTo(5, -32 + bob); ctx.lineTo(9, -25 + bob);
+    ctx.fill();
+    // Stocking cap
+    ctx.fillStyle = '#dc2844';
+    ctx.beginPath();
+    ctx.moveTo(1, -25 + bob); ctx.lineTo(13, -25 + bob); ctx.lineTo(-3, -33 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-4, -33 + bob, 2.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(1, -26 + bob, 12, 2.4);
+
+    // Eye & nose
+    ctx.fillStyle = '#141328';
+    ctx.fillRect(10, -22 + bob, 2.2, 2.2);
+    ctx.fillRect(13.5, -19.5 + bob, 2.5, 2.2);
+
+    // Scarf collar
+    ctx.fillStyle = sCol;
+    ctx.fillRect(-1, -16 + bob, 11, 3.5);
+
+    ctx.restore();
+  }
+
+  // ==================== DIRECTION 01: LANTERN SIGHTLINE LIVE RUNNER ====================
+  const SCARVES = [
+    ['Cranberry', '#f23d43'], ['Peppermint', '#25e3ac'], ['Plum', '#b879ff'],
+    ['Marigold', '#ffb521'], ['Frostbite', '#38ccff'], ['Sugarplum', '#ff75bd'],
+    ['Aurora', 'aurora']
+  ];
+
+  const d1 = {
+    canvas: $('d1-canvas'),
+    ctx: $('d1-canvas').getContext('2d'),
+    mode: 'play', // play | cozy | wyrm
+    sightlines: true,
+    autoPilot: true,
+    scarfIdx: 0,
+    x: 0, y: 0, vy: 0, t: 0,
+    floor: null, airStep: true, dash: null, dive: null,
+    chain: 0, maxChain: 0, score: 0, bonus: 0,
+    delivered: 0, charge: 0, flights: 0,
+    bellsHit: 0, goldHits: 0, wyrmHits: 0,
+    lastTiming: 'Ready', lastTimingColor: 'cyan',
+    roofs: [], items: [], particles: [],
+    nextRoofX: 0, roofId: 0
+  };
+
+  function d1Reset() {
+    d1.x = 40; d1.y = 0; d1.vy = 0; d1.t = 0;
+    d1.airStep = true; d1.dash = null; d1.dive = null;
+    d1.chain = 0; d1.maxChain = 0; d1.score = 0; d1.bonus = 0;
+    d1.delivered = 0; d1.charge = 0; d1.flights = 0;
+    d1.bellsHit = 0; d1.goldHits = 0; d1.wyrmHits = 0;
+    d1.lastTiming = d1.mode === 'wyrm' ? 'Hit 3 gold dashes' : 'Ready';
+    d1.lastTimingColor = 'cyan';
+    d1.particles = [];
+    d1.roofs = [{ id: 0, x: -200, end: 290, y: 0, district: 0, stack: null, lit: false }];
+    d1.floor = d1.roofs[0];
+    d1.items = [
+      { type: 'star', x: 135, y: -48, gone: false },
+      { type: 'star', x: 175, y: -64, gone: false },
+      { type: 'star', x: 215, y: -48, gone: false }
+    ];
+    d1.nextRoofX = 290;
+    d1.roofId = 1;
+    d1Generate();
+  }
+
+  function d1Generate() {
+    while (d1.nextRoofX < d1.x + 1500) {
+      const id = d1.roofId++;
+      const dist = Math.floor(d1.nextRoofX / 1600) % 3;
+      const isWide = d1.mode !== 'cozy' && id % 4 === 3;
+      const gap = isWide ? 148 : 54 + (id % 3) * 14;
+      const len = 215 + ((id * 53) % 90);
+      const prev = d1.roofs[d1.roofs.length - 1];
+      const y = Math.max(-22, Math.min(20, prev.y + (((id * 17) % 3) - 1) * 10));
+      const x = prev.end + gap;
+      const end = x + len;
+      const hasStack = d1.mode !== 'wyrm' && id % 2 === 0;
+      const stack = hasStack ? Math.round((x + end) / 2 + 12) : null;
+      const roof = { id, x, end, y, district: dist, stack, lit: false, wide: isWide };
+      d1.roofs.push(roof);
+
+      const mid = Math.round(prev.end + gap * 0.5);
+      const top = Math.min(prev.y, y);
+      // Bells
+      d1.items.push({ type: 'bell', x: mid + 14, y: top - 78, gone: false });
+      if (isWide || id % 2 === 1) {
+        d1.items.push({ type: 'bell', x: mid + 96, y: top - 110, gone: false });
+      }
+      if (id % 3 === 0) {
+        d1.items.push({ type: 'bell', x: mid + 174, y: top - 86, gone: false });
+      }
+      // Stars / Coal
+      if (!hasStack && id > 1 && id % 3 === 2) {
+        d1.items.push({ type: 'coal', x: Math.round((x + end) / 2), y: y - 10, gone: false });
+      } else {
+        for (let s = -1; s <= 1; s++) {
+          d1.items.push({ type: 'star', x: Math.round((x + end) / 2) + s * 22, y: y - 44 + s * s * 7, gone: false });
+        }
+      }
+      d1.nextRoofX = end;
+    }
+  }
+
+  function d1TargetBell() {
+    if (d1.floor || d1.dash || d1.dive || !d1.airStep) return null;
+    return d1.items.find(i => i.type === 'bell' && !i.gone && i.x > d1.x && i.x - d1.x < 116 && Math.abs(i.y - d1.y + 17) < 82) || null;
+  }
+
+  function d1Chimney() {
+    if (d1.dive || d1.mode === 'wyrm') return null;
+    return d1.roofs.find(r => r.stack && !r.lit && d1.y <= r.y + 18 && r.stack >= d1.x - 16 && r.stack - d1.x <= 115) || null;
+  }
+
+  function d1SpawnParticles(x, y, color, count = 12, targetWyrm = false) {
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const spd = 35 + Math.random() * 90;
+      d1.particles.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 30,
+        life: targetWyrm ? 0.85 : 0.45 + Math.random() * 0.25,
+        maxLife: targetWyrm ? 0.85 : 0.7,
+        size: targetWyrm ? 3.2 : 2 + Math.random() * 2,
+        color,
+        homingWyrm: targetWyrm
+      });
+    }
+  }
+
+  function d1JumpOrDash(manual = true) {
+    if (manual && d1.autoPilot) {
+      d1.autoPilot = false;
+      $('d1-toggle-auto').setAttribute('aria-pressed', 'false');
+      $('d1-toggle-auto').textContent = 'Auto-Pilot: Off';
+    }
+    if (d1.dive) return;
+    if (d1.floor) {
+      d1.floor = null;
+      d1.vy = -255;
+      playSfx('jump');
+      d1SpawnParticles(d1.x, d1.y, '#9be8ff', 6);
+    } else if (d1.airStep && !d1.dash) {
+      const bell = d1TargetBell();
+      const dx = bell ? bell.x - d1.x : 58;
+      const dy = bell ? bell.y + 14 - d1.y : -18;
+      const dur = Math.max(0.085, dx / 510);
+      const isGold = !!bell && dx <= 76 && dx >= 48;
+      d1.dash = { dx: dx / dur, dy: dy / dur, left: dur, gold: isGold, rawDx: dx, bell };
+      d1.airStep = false;
+      playSfx('dash');
+      d1SpawnParticles(d1.x, d1.y - 14, isGold ? '#ffe066' : '#5ce1f6', 10);
+    }
+  }
+
+  function d1DiveOrDeliver(manual = true) {
+    if (manual && d1.autoPilot) {
+      d1.autoPilot = false;
+      $('d1-toggle-auto').setAttribute('aria-pressed', 'false');
+      $('d1-toggle-auto').textContent = 'Auto-Pilot: Off';
+    }
+    if (d1.dive) return;
+    const ch = d1Chimney();
+    if (ch) {
+      const dur = Math.max(0.16, (ch.stack - d1.x) / 420);
+      d1.floor = null; d1.dash = null;
+      d1.dive = { roof: ch, fromX: d1.x, toX: Math.max(d1.x, ch.stack), fromY: d1.y, t: 0, dur };
+      d1SpawnParticles(d1.x, d1.y - 10, '#3ee5b8', 10);
+    } else if (!d1.floor) {
+      d1.vy = 360;
+      d1.airStep = false;
+    }
+  }
+
+  function d1Step(dt) {
+    const speed = d1.mode === 'cozy' ? 112 : d1.mode === 'wyrm' ? 148 : 138 + Math.min(36, d1.x * 0.006);
+    d1.t += dt;
+
+    // Gentle auto-pilot for live demo until user interacts
+    if (d1.autoPilot) {
+      const curRoof = d1.floor;
+      const bell = d1TargetBell();
+      const ch = d1Chimney();
+      if (curRoof && curRoof.end - d1.x < 28) {
+        d1JumpOrDash(false);
+      } else if (bell && bell.x - d1.x <= 66 && bell.x - d1.x >= 50) {
+        d1JumpOrDash(false);
+      } else if (bell && bell.x - d1.x < 46) {
+        d1JumpOrDash(false);
+      } else if (ch && ch.stack - d1.x < 72 && (d1.chain === 0 || d1.chain >= 5 || !d1.items.some(i => i.type === 'bell' && !i.gone && i.x > ch.stack && i.x - ch.stack < 178))) {
+        d1DiveOrDeliver(false);
+      } else if (!d1.floor && d1.vy > 110 && d1.airStep) {
+        const nextR = d1.roofs.find(r => r.end > d1.x + 8);
+        if (nextR && d1.x < nextR.x && d1.y > nextR.y - 12) d1JumpOrDash(false);
+      }
+    }
+
+    const prevY = d1.y;
+    if (d1.dive) {
+      const dv = d1.dive;
+      dv.t += dt;
+      const p = Math.min(1, dv.t / dv.dur);
+      d1.x = dv.fromX + (dv.toX - dv.fromX) * p;
+      d1.y = dv.fromY + (dv.roof.y - 12 - dv.fromY) * p * p - 12 * Math.sin(Math.PI * p);
+      if (p >= 1) {
+        dv.roof.lit = true;
+        d1.dive = null;
+        d1.delivered++;
+        d1.charge++;
+        const airBon = d1.chain >= 5 ? 3500 + 2000 * (d1.chain - 5) : 0;
+        const pts = 500 + (d1.chain >= 2 ? 300 : 0) + airBon;
+        d1.bonus += pts;
+        d1.lastTiming = airBon ? `Express +${pts.toLocaleString()}` : `Delivered +${pts}`;
+        d1.lastTimingColor = 'mint';
+        d1.chain = 0;
+        d1.vy = -246;
+        d1.airStep = true;
+        playSfx('deliver');
+        d1SpawnParticles(dv.roof.stack, dv.roof.y - 18, '#3ee5b8', 22);
+        const cost = d1.mode === 'cozy' ? 3 : Math.min(5, 3 + d1.flights);
+        if (d1.charge >= cost) {
+          d1.charge = 0;
+          d1.flights++;
+          d1.bonus += 750;
+          d1.lastTiming = 'Sleigh Bonus +750';
+          d1.lastTimingColor = 'gold';
+          playSfx('charm');
+        }
+      }
+    } else if (d1.dash) {
+      const ds = d1.dash;
+      const sl = Math.min(dt, ds.left);
+      d1.x += ds.dx * sl;
+      d1.y += ds.dy * sl;
+      ds.left -= dt;
+      if (ds.left <= 0) {
+        d1.dash = null;
+        d1.vy = -85;
+      }
+    } else {
+      d1.x += speed * dt;
+      if (d1.floor && d1.x > d1.floor.end + 4) d1.floor = null;
+      if (!d1.floor) {
+        d1.vy += 570 * dt;
+        d1.y += d1.vy * dt;
+        if (d1.vy >= 0) {
+          const hit = d1.roofs.find(r => d1.x >= r.x - 6 && d1.x <= r.end + 4 && prevY <= r.y + 4 && d1.y >= r.y);
+          if (hit) {
+            d1.floor = hit;
+            d1.y = hit.y;
+            d1.vy = 0;
+            d1.chain = 0;
+            d1.airStep = true;
+          }
+        }
+      }
+    }
+
+    // Fall rescue so sandbox stays fluid
+    if (d1.y > 95) {
+      const nextR = d1.roofs.find(r => r.end > d1.x + 20) || d1.roofs[d1.roofs.length - 1];
+      d1.x = nextR.x + 28;
+      d1.y = nextR.y - 24;
+      d1.vy = -80;
+      d1.floor = null;
+      d1.airStep = true;
+      d1.chain = 0;
+      d1.lastTiming = d1.mode === 'cozy' ? 'Cozy Rescue' : 'Missed roof (Reset arc)';
+      d1.lastTimingColor = 'ruby';
+      playSfx('miss');
+    }
+
+    // Collectibles
+    for (const it of d1.items) {
+      if (it.gone) continue;
+      const dx = it.x - d1.x;
+      const dy = it.y - (d1.y - 16);
+      if (it.type === 'bell' && Math.hypot(dx, dy) < 28) {
+        it.gone = true;
+        d1.bellsHit++;
+        d1.chain++;
+        d1.maxChain = Math.max(d1.maxChain, d1.chain);
+        const wasGold = !!(d1.dash && d1.dash.gold);
+        const rawDx = d1.dash ? d1.dash.rawDx : 60;
+        d1.dash = null;
+        d1.vy = -184;
+        d1.airStep = true;
+        d1.bonus += 60 * d1.chain + (wasGold ? 150 : 0);
+        if (wasGold) {
+          d1.goldHits++;
+          d1.wyrmHits = (d1.wyrmHits + 1) % 4;
+          d1.lastTiming = `GOLD! +150 (x${d1.chain})`;
+          d1.lastTimingColor = 'gold';
+          playSfx('gold', d1.chain);
+          d1SpawnParticles(it.x, it.y, '#ffe066', 18, d1.mode === 'wyrm');
+          if (d1.mode === 'wyrm' && d1.wyrmHits === 3) {
+            d1.bonus += 2500;
+            d1.lastTiming = 'Wyrm Charmed! +2,500';
+            playSfx('charm');
+          }
+        } else {
+          const offset = rawDx > 76 ? 'Early' : rawDx < 48 ? 'Late' : 'Bell';
+          d1.lastTiming = `${offset} bell (x${d1.chain})`;
+          d1.lastTimingColor = 'cyan';
+          playSfx('bell', d1.chain);
+          d1SpawnParticles(it.x, it.y, '#5ce1f6', 10);
+        }
+      } else if (it.type === 'star' && Math.hypot(dx, dy) < (d1.chain >= 3 ? 88 : 26)) {
+        it.gone = true;
+        d1.bonus += d1.chain >= 3 ? 20 : 10;
+        d1SpawnParticles(it.x, it.y, '#f5c857', 4);
+      } else if (it.type === 'coal' && Math.hypot(dx, dy) < 20) {
+        it.gone = true;
+        if (d1.vy > 40 || d1.chain >= 3) {
+          d1.bonus += 40;
+          d1.vy = -170;
+          d1.airStep = true;
+          d1SpawnParticles(it.x, it.y, '#ff8d4d', 12);
+        } else {
+          d1.chain = 0;
+          d1.lastTiming = 'Clipped Coal';
+          d1.lastTimingColor = 'ruby';
+          playSfx('miss');
+        }
+      }
+    }
+
+    // Update particles
+    for (let i = d1.particles.length - 1; i >= 0; i--) {
+      const p = d1.particles[i];
+      p.life -= dt;
+      if (p.homingWyrm) {
+        const wx = d1.x + 170, wy = -125;
+        p.vx += (wx - p.x) * 8 * dt;
+        p.vy += (wy - p.y) * 8 * dt;
+      } else {
+        p.vy += 120 * dt;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.life <= 0) d1.particles.splice(i, 1);
+    }
+
+    d1.score = d1.bonus + Math.floor(d1.x / 10);
+    if (d1.roofs[0] && d1.roofs[0].end < d1.x - 420) {
+      d1.roofs.shift();
+      d1.items = d1.items.filter(i => i.x > d1.x - 420);
+    }
+    d1Generate();
+  }
+
+  function d1Draw() {
+    const ctx = d1.ctx;
+    const W = d1.canvas.width, H = d1.canvas.height;
+    const pal = stagePalette();
+    const base = H * 0.72;
+    const camX = d1.x - 165;
+
+    // Sky gradient
+    const sg = ctx.createLinearGradient(0, 0, 0, H);
+    sg.addColorStop(0, pal.skyTop);
+    sg.addColorStop(0.55, pal.skyMid);
+    sg.addColorStop(1, pal.skyBot);
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Moon / Winter Sun
+    ctx.fillStyle = state.theme === 'light' ? 'rgba(255, 245, 210, 0.92)' : 'rgba(255, 244, 210, 0.85)';
+    ctx.beginPath();
+    ctx.arc(W * 0.82, H * 0.22, 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Parallax Alpine Ridge
+    ctx.fillStyle = pal.hill1;
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 60) {
+      const wx = x + camX * 0.14;
+      const py = H * 0.56 + Math.sin(wx * 0.008) * 32 + Math.cos(wx * 0.019) * 16;
+      ctx.lineTo(x, py);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Distant village silhouettes
+    ctx.fillStyle = pal.hill2;
+    const stepV = 68;
+    const offV = (camX * 0.34) % stepV;
+    for (let x = -stepV; x < W + stepV; x += stepV) {
+      const bx = x - offV;
+      const idx = Math.floor((x + camX * 0.34) / stepV);
+      const bh = 46 + Math.abs(Math.sin(idx * 12.7) * 32);
+      ctx.fillRect(bx, base - bh + 28, 52, bh + 90);
+      ctx.beginPath();
+      ctx.moveTo(bx - 4, base - bh + 28);
+      ctx.lineTo(bx + 26, base - bh + 6);
+      ctx.lineTo(bx + 56, base - bh + 28);
+      ctx.fill();
+    }
+
+    // Frost Wyrm overhead in Wyrm Drill mode
+    if (d1.mode === 'wyrm') {
+      const wx = W * 0.65, wy = H * 0.26;
+      const warmth = d1.wyrmHits / 3;
+      for (let s = 5; s >= 0; s--) {
+        const sx = wx + s * 22;
+        const sy = wy + Math.sin(d1.t * 4.5 + s * 0.7) * 9;
+        const r = s === 0 ? 15 : 11 - s * 1.1;
+        ctx.fillStyle = s < d1.wyrmHits * 2 ? pal.goldBright : (state.theme === 'light' ? '#3694b8' : '#7ae9ff');
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = pal.ink;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+      ctx.fillStyle = pal.text;
+      ctx.font = '600 11px monospace';
+      ctx.fillText(`FROST WYRM (${d1.wyrmHits}/3 GOLD)`, wx - 16, wy - 22);
+    }
+
+    // Roofs & Chimneys
+    const activeChimney = d1Chimney();
+    for (const r of d1.roofs) {
+      const rx = r.x - camX;
+      const rw = r.end - r.x;
+      const ry = base + r.y;
+      if (rx + rw < -20 || rx > W + 20) continue;
+
+      // Wide gap chevron warning
+      if (r.wide) {
+        ctx.strokeStyle = pal.cyan;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(rx - 140, ry + 8);
+        ctx.lineTo(rx - 6, ry + 8);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Facade
+      ctx.fillStyle = pal.roofWall;
+      ctx.fillRect(rx, ry + 10, rw, H - ry);
+      // Shingled roof band
+      ctx.fillStyle = r.district === 1 ? pal.roofTile2 : r.district === 2 ? pal.roofTile3 : pal.roofTile;
+      ctx.fillRect(rx, ry + 5, rw, 22);
+      // Snow cap
+      ctx.fillStyle = pal.snowShade;
+      ctx.fillRect(rx - 3, ry + 1, rw + 6, 8);
+      ctx.fillStyle = pal.snow;
+      ctx.fillRect(rx - 2, ry - 1, rw + 4, 5);
+
+      // Windows
+      const cols = Math.max(2, Math.floor(rw / 46));
+      for (let c = 0; c < cols; c++) {
+        const wx = rx + (c + 0.5) * (rw / cols) - 7;
+        const lit = r.lit || (!r.stack && (r.id + c) % 3 !== 0);
+        ctx.fillStyle = lit ? pal.windowLit : pal.windowOff;
+        ctx.fillRect(wx, ry + 38, 14, 20);
+        if (lit) {
+          ctx.fillStyle = 'rgba(255, 224, 120, 0.2)';
+          ctx.beginPath();
+          ctx.arc(wx + 7, ry + 48, 16, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Chimney
+      if (r.stack) {
+        const cx = r.stack - camX;
+        const isTarget = activeChimney === r;
+        ctx.fillStyle = pal.ink;
+        ctx.fillRect(cx - 14, ry - 22, 28, 24);
+        ctx.fillStyle = '#a83444';
+        ctx.fillRect(cx - 12, ry - 20, 24, 20);
+        ctx.fillStyle = r.lit ? pal.goldBright : isTarget ? pal.mint : '#9aa9c9';
+        ctx.fillRect(cx - 16, ry - 25, 32, 6);
+
+        if (!r.lit) {
+          const bounce = Math.sin(d1.t * 7) * 3;
+          ctx.strokeStyle = isTarget ? pal.mint : pal.snow;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - 8, ry - 42 + bounce);
+          ctx.lineTo(cx, ry - 32 + bounce);
+          ctx.lineTo(cx + 8, ry - 42 + bounce);
+          ctx.stroke();
+
+          // ENHANCED SIGHTLINE: Chain-vs-Chimney Carry Horizon (178 px)
+          if (d1.sightlines && d1.chain >= 2 && r.stack - d1.x > -10 && r.stack - d1.x < 190) {
+            const nextBell = d1.items.find(i => i.type === 'bell' && !i.gone && i.x > r.stack && i.x - r.stack < 178);
+            ctx.save();
+            ctx.setLineDash([4, 4]);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = nextBell ? pal.goldBright : pal.mint;
+            ctx.beginPath();
+            ctx.moveTo(cx, ry - 30);
+            if (nextBell) {
+              ctx.quadraticCurveTo((cx + (nextBell.x - camX)) * 0.5, ry - 95, nextBell.x - camX, base + nextBell.y);
+            } else {
+              ctx.lineTo(cx + 95, ry - 46);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = pal.ink;
+            ctx.fillRect(cx - 56, ry - 70, 112, 18);
+            ctx.fillStyle = nextBell ? pal.goldBright : pal.mint;
+            ctx.font = '700 10.5px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(nextBell ? 'CARRY -> NEXT BELL' : 'DELIVER SAFE', cx, ry - 58);
+            ctx.restore();
+          }
+        }
+      }
+    }
+
+    // Items (Bells, Stars, Coal)
+    const locked = d1TargetBell();
+    for (const it of d1.items) {
+      if (it.gone) continue;
+      const ix = it.x - camX;
+      const iy = base + it.y + (it.type === 'coal' ? 0 : Math.sin(d1.t * 3.5 + it.x * 0.04) * 2.5);
+      if (ix < -30 || ix > W + 30) continue;
+
+      if (it.type === 'bell') {
+        const isLock = it === locked;
+        const dx = it.x - d1.x;
+        const isGold = isLock && dx <= 76 && dx >= 48;
+
+        // Bell glow
+        ctx.fillStyle = isGold ? 'rgba(255, 218, 72, 0.34)' : 'rgba(245, 200, 87, 0.16)';
+        ctx.beginPath();
+        ctx.arc(ix, iy, isGold ? 26 : 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bell silhouette
+        ctx.fillStyle = isGold ? '#ffe878' : '#f2be42';
+        ctx.strokeStyle = pal.ink;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(ix, iy - 2, 8.5, Math.PI, 0);
+        ctx.lineTo(ix + 11, iy + 8);
+        ctx.lineTo(ix - 11, iy + 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#c87e12';
+        ctx.beginPath();
+        ctx.arc(ix, iy + 10, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Reticle (Classic corner brackets)
+        if (isLock) {
+          const col = isGold ? pal.goldBright : pal.cyan;
+          const b = isGold ? 15 : 18;
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.4;
+          for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+            ctx.beginPath();
+            ctx.moveTo(ix + sx * b, iy + sy * (b - 6));
+            ctx.lineTo(ix + sx * b, iy + sy * b);
+            ctx.lineTo(ix + sx * (b - 6), iy + sy * b);
+            ctx.stroke();
+          }
+
+          // ENHANCED SIGHTLINE: Contracting Harmonic Gold Ring!
+          if (d1.sightlines) {
+            const norm = Math.max(0, Math.min(1, (dx - 62) / 54));
+            const ringR = 14 + norm * 24;
+            ctx.strokeStyle = isGold ? pal.goldBright : pal.cyan;
+            ctx.lineWidth = isGold ? 2.8 : 1.5;
+            ctx.beginPath();
+            ctx.arc(ix, iy, ringR, 0, Math.PI * 2);
+            ctx.stroke();
+            if (isGold) {
+              ctx.fillStyle = pal.goldBright;
+              ctx.font = '700 10.5px monospace';
+              ctx.textAlign = 'center';
+              ctx.fillText('GOLD!', ix, iy - 23);
+            }
+          }
+        }
+      } else if (it.type === 'star') {
+        ctx.fillStyle = pal.goldBright;
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const r = k % 2 === 0 ? 6 : 2.5;
+          const a = (k * Math.PI) / 4;
+          const px = ix + Math.cos(a) * r, py = iy + Math.sin(a) * r;
+          k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else if (it.type === 'coal') {
+        ctx.fillStyle = '#2d1c36';
+        ctx.beginPath();
+        ctx.arc(ix, iy, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ff4b5c';
+        ctx.fillRect(ix - 4, iy - 3, 2.5, 2.5);
+        ctx.fillRect(ix + 2, iy - 3, 2.5, 2.5);
+      }
+    }
+
+    // Delivery dive arc sightline
+    if (activeChimney) {
+      ctx.strokeStyle = pal.mint;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(d1.x - camX, base + d1.y - 12);
+      ctx.quadraticCurveTo((d1.x + activeChimney.stack) * 0.5 - camX, base + d1.y - 26, activeChimney.stack - camX, base + activeChimney.y - 18);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Fox
+    const fx = d1.x - camX;
+    const fy = base + d1.y;
+    const pose = d1.dive ? 'dive' : d1.dash ? 'dash' : d1.floor ? 'run' : 'jump';
+    const sc = SCARVES[d1.scarfIdx];
+    drawStylizedFox(ctx, fx, fy, d1.t, sc[1], pose, sc[1] === 'aurora');
+
+    // Particles
+    for (const p of d1.particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x - camX, base + p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Update HUD DOM
+    $('d1-score').textContent = d1.score.toLocaleString();
+    $('d1-meters').textContent = Math.floor(d1.x / 10) + ' m';
+    $('d1-chain').textContent = 'x' + d1.chain;
+    const cost = d1.mode === 'cozy' ? 3 : Math.min(5, 3 + d1.flights);
+    $('d1-deliv').textContent = `${d1.charge}/${cost}`;
+    $('d1-timing').textContent = d1.lastTiming;
+    $('d1-dive-text').textContent = activeChimney ? 'Deliver Now!' : 'Dive / Deliver';
+    const distNames = ['Belltown', 'Evergreen Wood', 'Dawnspire'];
+    $('d1-district').textContent = distNames[Math.floor(d1.x / 1600) % 3];
+    const rate = d1.bellsHit ? Math.round((d1.goldHits / d1.bellsHit) * 100) + '%' : '--';
+    $('d1-gold-rate').textContent = rate;
+    $('d1-gold-sub').textContent = `${d1.goldHits} gold / ${d1.bellsHit} bells`;
+    const exp = d1.chain >= 5 ? 3500 + 2000 * (d1.chain - 5) : 0;
+    $('d1-express-val').textContent = '+' + exp.toLocaleString();
+    $('d1-wyrm-val').textContent = `${d1.wyrmHits} / 3`;
+    $('d1-sleigh-val').textContent = `${d1.charge} / ${cost}`;
+  }
+
+  // Build D1 Scarf buttons
+  const scarfWrap = $('d1-scarves');
+  SCARVES.forEach(([name, col], idx) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'scarf-btn' + (idx === 0 ? ' active' : '');
+    b.innerHTML = `<span class="scarf-dot ${col === 'aurora' ? 'aurora' : ''}" style="${col === 'aurora' ? '' : 'background:' + col}"></span><span>${name}</span>`;
+    b.addEventListener('click', () => {
+      d1.scarfIdx = idx;
+      scarfWrap.querySelectorAll('.scarf-btn').forEach((el, j) => el.classList.toggle('active', j === idx));
+    });
+    scarfWrap.appendChild(b);
+  });
+
+  $('d1-btn-jump').addEventListener('click', () => d1JumpOrDash(true));
+  $('d1-btn-dive').addEventListener('click', () => d1DiveOrDeliver(true));
+  $('d1-btn-reset').addEventListener('click', d1Reset);
+  $('d1-canvas-box').addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    d1JumpOrDash(true);
+  });
+  $('d1-toggle-sight').addEventListener('click', () => {
+    d1.sightlines = !d1.sightlines;
+    $('d1-toggle-sight').setAttribute('aria-pressed', String(d1.sightlines));
+    $('d1-toggle-sight').textContent = d1.sightlines ? 'Sightlines: Enhanced' : 'Sightlines: Classic v1.1';
+  });
+  $('d1-toggle-auto').addEventListener('click', () => {
+    d1.autoPilot = !d1.autoPilot;
+    $('d1-toggle-auto').setAttribute('aria-pressed', String(d1.autoPilot));
+    $('d1-toggle-auto').textContent = d1.autoPilot ? 'Auto-Pilot: On' : 'Auto-Pilot: Off';
+  });
+  [['d1-mode-play', 'play'], ['d1-mode-cozy', 'cozy'], ['d1-mode-wyrm', 'wyrm']].forEach(([id, m]) => {
+    $(id).addEventListener('click', () => {
+      d1.mode = m;
+      ['d1-mode-play', 'd1-mode-cozy', 'd1-mode-wyrm'].forEach(k => $(k).classList.toggle('active', k === id));
+      d1Reset();
+    });
+  });
+
+  d1Reset();
+
+  // ==================== DIRECTION 02: BELLCARILLON RHYTHM LAB ====================
+  const LAP_SPEEDS = { 1: 145, 2: 162, 3: 178, 4: 195 };
+  const d2 = {
+    canvas: $('d2-canvas'),
+    ctx: $('d2-canvas').getContext('2d'),
+    lap: 1,
+    doubleMode: false,
+    bells: [],
+    grains: [],
+    spawnTimer: 0.4,
+    wyrmHits: 0,
+    wyrmNeed: 3,
+    streak: 0,
+    history: [], // { ms, result: 'gold'|'early'|'late' }
+    flash: 0,
+    flashCol: '#5ce1f6',
+    t: 0
+  };
+
+  function d2RenderHist() {
+    const el = $('d2-hist');
+    el.innerHTML = '';
+    const slice = d2.history.slice(-12);
+    for (let i = 0; i < 12; i++) {
+      const item = slice[i];
+      const col = document.createElement('div');
+      col.className = 'hist-col';
+      if (!item) {
+        col.innerHTML = '<div class="hist-fill" style="height:8px;background:var(--border);opacity:0.4;"></div>';
+      } else {
+        const h = Math.max(12, Math.min(62, 62 - Math.abs(item.ms) * 0.45));
+        const bg = item.result === 'gold' ? 'var(--gold)' : item.result === 'early' ? 'var(--cyan)' : 'var(--ruby)';
+        col.title = `${item.ms >= 0 ? '+' : ''}${item.ms} ms (${item.result})`;
+        col.innerHTML = `<div class="hist-fill" style="height:${h}px;background:${bg};"></div>`;
+      }
+      el.appendChild(col);
+    }
+    const gold = d2.history.filter(x => x.result === 'gold').length;
+    const early = d2.history.filter(x => x.result === 'early').length;
+    const late = d2.history.filter(x => x.result === 'late').length;
+    const mean = d2.history.length ? Math.round(d2.history.reduce((s, x) => s + x.ms, 0) / d2.history.length) : null;
+    $('d2-mean-ms').textContent = mean === null ? '--' : (mean >= 0 ? '+' : '') + mean + ' ms';
+    $('d2-acc').textContent = d2.history.length ? Math.round((gold / d2.history.length) * 100) + '%' : '--';
+    $('d2-tally').textContent = `${gold} gold · ${early} early · ${late} late`;
+    const spd = LAP_SPEEDS[d2.lap];
+    $('d2-window-ms').textContent = Math.round((28 / spd) * 1000) + ' ms window';
+  }
+
+  function d2Strike() {
+    const foxX = 160;
+    const spd = LAP_SPEEDS[d2.lap];
+    // Find nearest active bell ahead of fox
+    const cand = d2.bells.find(b => !b.hit && b.x > foxX - 20 && b.x < foxX + 165);
+    if (!cand) {
+      $('d2-last-ms').textContent = 'No bell in lock range';
+      playSfx('miss');
+      return;
+    }
+    cand.hit = true;
+    const dx = cand.x - foxX; // Gold window is [48, 76], center = 62
+    const deltaPx = 62 - dx; // negative = early, positive = late
+    const ms = Math.round((deltaPx / spd) * 1000);
+    const isGold = dx >= 48 && dx <= 76;
+    const res = isGold ? 'gold' : dx > 76 ? 'early' : 'late';
+    d2.history.push({ ms, result: res });
+    d2.flash = 0.25;
+
+    if (isGold) {
+      d2.streak++;
+      d2.wyrmHits++;
+      d2.flashCol = '#ffe066';
+      $('d2-last-ms').textContent = `${ms >= 0 ? '+' : ''}${ms} ms · GOLD DASH!`;
+      playSfx('gold', d2.streak);
+      // Stream golden resonance grains to the Frost Wyrm overhead!
+      for (let i = 0; i < 18; i++) {
+        d2.grains.push({
+          x: cand.x, y: 235,
+          vx: (Math.random() - 0.5) * 90, vy: -90 - Math.random() * 80,
+          tx: 470 + (d2.wyrmHits - 1) * 38, ty: 88,
+          life: 0.78, maxLife: 0.78, color: '#ffe066'
+        });
+      }
+      if (d2.wyrmHits >= d2.wyrmNeed) {
+        playSfx('charm');
+        setTimeout(() => {
+          d2.wyrmHits = 0;
+          d2.wyrmNeed = d2.wyrmNeed >= 5 ? 3 : d2.wyrmNeed + 1;
+          $('d2-wyrm-hits').textContent = `0 / ${d2.wyrmNeed}`;
+        }, 750);
+      }
+    } else {
+      d2.streak = 0;
+      d2.flashCol = res === 'early' ? '#5ce1f6' : '#ee3b54';
+      $('d2-last-ms').textContent = `${ms >= 0 ? '+' : ''}${ms} ms · ${res.toUpperCase()}`;
+      playSfx('bell', 1);
+    }
+    $('d2-wyrm-hits').textContent = `${d2.wyrmHits} / ${d2.wyrmNeed}`;
+    $('d2-streak').textContent = String(d2.streak);
+    d2RenderHist();
+  }
+
+  function d2Step(dt) {
+    const spd = LAP_SPEEDS[d2.lap];
+    d2.t += dt;
+    d2.flash = Math.max(0, d2.flash - dt);
+    d2.spawnTimer -= dt;
+    if (d2.spawnTimer <= 0) {
+      d2.bells.push({ x: 830, hit: false });
+      if (d2.doubleMode) d2.bells.push({ x: 926, hit: false });
+      d2.spawnTimer = d2.doubleMode ? 2.15 : 1.45;
+    }
+    for (const b of d2.bells) b.x -= spd * dt;
+    d2.bells = d2.bells.filter(b => b.x > -40);
+
+    for (let i = d2.grains.length - 1; i >= 0; i--) {
+      const g = d2.grains[i];
+      g.life -= dt;
+      g.vx += (g.tx - g.x) * 10 * dt;
+      g.vy += (g.ty - g.y) * 10 * dt;
+      g.x += g.vx * dt;
+      g.y += g.vy * dt;
+      if (g.life <= 0) d2.grains.splice(i, 1);
+    }
+  }
+
+  function d2Draw() {
+    const ctx = d2.ctx;
+    const W = d2.canvas.width, H = d2.canvas.height;
+    const pal = stagePalette();
+    const foxX = 160, staffY = 235;
+
+    const sg = ctx.createLinearGradient(0, 0, 0, H);
+    sg.addColorStop(0, pal.skyTop);
+    sg.addColorStop(1, pal.skyBot);
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Frost Wyrm across top sky
+    const wyrmBaseX = 430;
+    for (let s = d2.wyrmNeed + 2; s >= 0; s--) {
+      const sx = wyrmBaseX + s * 34;
+      const sy = 92 + Math.sin(d2.t * 4 + s * 0.65) * 10;
+      const warmed = s < d2.wyrmHits;
+      ctx.fillStyle = warmed ? pal.goldBright : (state.theme === 'light' ? '#3d98ba' : '#6ce4ff');
+      ctx.beginPath();
+      ctx.arc(sx, sy, s === 0 ? 18 : 13 - s * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = pal.ink;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.fillStyle = pal.text;
+    ctx.font = '700 11.5px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(`FROST WYRM RESONANCE · ${d2.wyrmHits}/${d2.wyrmNeed} GOLD DASHES`, wyrmBaseX - 18, 56);
+
+    // Musical Staff lines
+    ctx.strokeStyle = state.theme === 'light' ? 'rgba(20,29,58,0.22)' : 'rgba(210,226,255,0.2)';
+    ctx.lineWidth = 1;
+    for (let k = -2; k <= 2; k++) {
+      ctx.beginPath();
+      ctx.moveTo(40, staffY + k * 12);
+      ctx.lineTo(W - 30, staffY + k * 12);
+      ctx.stroke();
+    }
+
+    // Cyan lock zone [0..116] & Gold gate [48..76] relative to foxX
+    ctx.fillStyle = state.theme === 'light' ? 'rgba(11, 124, 163, 0.12)' : 'rgba(92, 225, 246, 0.1)';
+    ctx.fillRect(foxX, staffY - 40, 116, 80);
+    ctx.fillStyle = state.theme === 'light' ? 'rgba(199, 127, 0, 0.24)' : 'rgba(245, 200, 87, 0.24)';
+    ctx.fillRect(foxX + 48, staffY - 46, 28, 92);
+    ctx.strokeStyle = pal.goldBright;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(foxX + 48, staffY - 46, 28, 92);
+
+    ctx.fillStyle = pal.goldBright;
+    ctx.font = '700 11px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('GOLD GATE', foxX + 62, staffY - 54);
+    ctx.fillStyle = pal.muted;
+    ctx.fillText('48–76 px', foxX + 62, staffY + 62);
+
+    // Fox anchor
+    drawStylizedFox(ctx, foxX - 18, staffY + 14, d2.t, '#f23d43', d2.flash > 0 ? 'dash' : 'jump', false);
+
+    // Oncoming Bells
+    for (const b of d2.bells) {
+      if (b.hit) continue;
+      const dx = b.x - foxX;
+      const inGold = dx >= 48 && dx <= 76;
+      const inLock = dx > 0 && dx < 116;
+
+      if (inLock) {
+        const ringR = 14 + Math.abs(dx - 62) * 0.45;
+        ctx.strokeStyle = inGold ? pal.goldBright : pal.cyan;
+        ctx.lineWidth = inGold ? 3 : 1.5;
+        ctx.beginPath();
+        ctx.arc(b.x, staffY, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = inGold ? '#ffe878' : '#e8b33b';
+      ctx.strokeStyle = pal.ink;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(b.x, staffY - 2, 10, Math.PI, 0);
+      ctx.lineTo(b.x + 13, staffY + 10);
+      ctx.lineTo(b.x - 13, staffY + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Resonance grains streaming into the Wyrm
+    for (const g of d2.grains) {
+      ctx.globalAlpha = Math.max(0, g.life / g.maxLife);
+      ctx.fillStyle = g.color;
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  document.querySelectorAll('.d2-lap').forEach(btn => {
+    btn.addEventListener('click', () => {
+      d2.lap = Number(btn.dataset.lap);
+      document.querySelectorAll('.d2-lap').forEach(b => b.classList.toggle('active', b === btn));
+      d2RenderHist();
+    });
+  });
+  $('d2-strike').addEventListener('click', d2Strike);
+  $('d2-canvas').addEventListener('pointerdown', d2Strike);
+  $('d2-double-toggle').addEventListener('click', () => {
+    d2.doubleMode = !d2.doubleMode;
+    $('d2-double-toggle').setAttribute('aria-pressed', String(d2.doubleMode));
+    $('d2-double-toggle').textContent = d2.doubleMode ? 'Pattern: Double-Bell Gap' : 'Pattern: Single Bells';
+  });
+  $('d2-reset').addEventListener('click', () => {
+    d2.history = []; d2.streak = 0; d2.wyrmHits = 0;
+    $('d2-wyrm-hits').textContent = `0 / ${d2.wyrmNeed}`;
+    $('d2-streak').textContent = '0';
+    $('d2-last-ms').textContent = 'Tap Space or Strike Bell';
+    d2RenderHist();
+  });
+  d2RenderHist();
+
+  // Keyboard support for active playable tabs
+  document.addEventListener('keydown', e => {
+    if (e.repeat || e.target.closest('input,select,textarea')) return;
+    if (state.tab === 'dir1') {
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault(); d1JumpOrDash(true);
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        e.preventDefault(); d1DiveOrDeliver(true);
+      }
+    } else if (state.tab === 'dir2') {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault(); d2Strike();
+      }
+    }
+  });
+
+  // Expose shared helpers for Part 2
+  window.__HS_STUDIO = {
+    $, state, stagePalette, drawStylizedFox, playSfx,
+    d1Step, d1Draw, d2Step, d2Draw
+  };
+})();
+
+(() => {
+  'use strict';
+  const { $, state, stagePalette, drawStylizedFox, playSfx, d1Step, d1Draw, d2Step, d2Draw } = window.__HS_STUDIO;
+  const LAP_SPEEDS = { 1: 145, 2: 162, 3: 178, 4: 195 };
+
+  // ==================== DIRECTION 03: GHOST CARTOGRAPHY ====================
+  const D3_WAYPOINTS = [
+    { m: 95, label: 'First Delivery', note: 'Steady lights House 1 (+500); Express keeps air chain.' },
+    { m: 240, label: 'Evergreen Gap', note: 'First marked wide span (159-172 px); blue chevrons.' },
+    { m: 355, label: '5-Bell Carry Fork', note: 'Express passes chimney at x4 chain, lands x5 for +3,500.' },
+    { m: 480, label: 'Frost Wyrm', note: 'Wyrm arrives in Dawnspire; 3 gold dashes in 200 m.' },
+    { m: 565, label: 'Sleigh Wreaths', note: 'Steady sweeps 3/3 airborne wreaths (+1,800 + 1 heart).' },
+    { m: 720, label: 'Lap 2 Gate', note: 'Speed jumps +8 px/s; double-bell chasms unlock.' }
+  ];
+
+  const d3 = {
+    canvas: $('d3-canvas'),
+    ctx: $('d3-canvas').getContext('2d'),
+    meters: 355,
+    playing: false,
+    mode: 0, // 0: Steady vs Express, 1: Air-Only vs Express
+    t: 0
+  };
+
+  function d3ScoreAt(profile, m) {
+    const f = m / 720;
+    if (profile === 'steady') {
+      let s = m + Math.floor(f * 2400);
+      if (m >= 95) s += 500;
+      if (m >= 180) s += 1100;
+      if (m >= 265) s += 2650; // sleigh 1
+      if (m >= 380) s += 1800;
+      if (m >= 490) s += 2500;
+      if (m >= 565) s += 4200; // sleigh 2 + wreaths
+      if (m >= 660) s += 5900; // wyrm + final homes
+      return Math.round(s);
+    }
+    if (profile === 'express') {
+      let s = m + Math.floor(f * 3200);
+      if (m >= 140) s += 900;
+      if (m >= 240) s += 1400;
+      if (m >= 355) s += 5100; // 5-bell air express +3500
+      if (m >= 480) s += 2400;
+      if (m >= 580) s += 6200; // 7-bell air express + wyrm
+      if (m >= 680) s += 6500;
+      return Math.round(s);
+    }
+    // air-only
+    return Math.round(m + f * 7800 + (m >= 580 ? 2500 : 0));
+  }
+
+  function d3UpdateCodec() {
+    const n = Number($('d3-inputs-slider').value);
+    const v4 = Math.round(2 + n * 2.03);
+    const v5 = Math.round(2 + n * 1.18);
+    const dropped = v4 > 1200;
+    $('d3-v4-chars').textContent = dropped ? 'DROPPED (0)' : v4 + ' ch';
+    $('d3-v4-chars').style.color = dropped ? 'var(--ruby)' : 'var(--ink)';
+    $('d3-v4-status').textContent = dropped ? `Exceeded 1,200 cap (${v4} ch) -> token = ""` : 'Fits 1,200 char cap';
+    $('d3-v5-chars').textContent = v5 + ' ch';
+    const b = $('d3-codec-badge');
+    b.textContent = dropped ? `${n} inputs · SILENT DROP` : `${n} inputs · Safe`;
+    b.className = 'pill ' + (dropped ? 'ruby' : 'mint');
+  }
+
+  function d3Draw() {
+    const ctx = d3.ctx;
+    const W = d3.canvas.width, H = d3.canvas.height;
+    const pal = stagePalette();
+    const padL = 44, padR = 24, padT = 56, padB = 38;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+
+    const sg = ctx.createLinearGradient(0, 0, 0, H);
+    sg.addColorStop(0, pal.skyTop);
+    sg.addColorStop(1, pal.skyBot);
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, 0, W, H);
+
+    // District bands
+    const bandW = plotW / 3;
+    const bandColors = state.theme === 'light'
+      ? ['rgba(180,196,225,0.18)', 'rgba(13,138,107,0.09)', 'rgba(173,109,5,0.10)']
+      : ['rgba(92,225,246,0.05)', 'rgba(62,229,184,0.06)', 'rgba(245,200,87,0.06)'];
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = bandColors[i];
+      ctx.fillRect(padL + i * bandW, padT, bandW, plotH);
+      if (i > 0) {
+        ctx.strokeStyle = 'rgba(150,175,220,0.22)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(padL + i * bandW, padT);
+        ctx.lineTo(padL + i * bandW, padT + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    const pA = d3.mode === 0 ? 'steady' : 'air';
+    const pB = 'express';
+    const maxScore = 27500;
+    const xOf = m => padL + (m / 720) * plotW;
+    const yOf = s => padT + plotH - (s / maxScore) * plotH;
+
+    // Draw curves
+    function drawCurve(prof, col, dashed) {
+      ctx.save();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.6;
+      if (dashed) ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      for (let m = 0; m <= 720; m += 10) {
+        const px = xOf(m), py = yOf(d3ScoreAt(prof, m));
+        m === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    drawCurve(pA, pal.cyan, true);
+    drawCurve(pB, pal.goldBright, false);
+
+    // Waypoint dots
+    for (const wp of D3_WAYPOINTS) {
+      const wx = xOf(wp.m);
+      const wy = yOf(d3ScoreAt(pB, wp.m));
+      ctx.fillStyle = pal.ink;
+      ctx.beginPath(); ctx.arc(wx, wy, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = pal.goldBright;
+      ctx.beginPath(); ctx.arc(wx, wy, 3, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Playhead
+    const px = xOf(d3.meters);
+    const sA = d3ScoreAt(pA, d3.meters);
+    const sB = d3ScoreAt(pB, d3.meters);
+    const yA = yOf(sA), yB = yOf(sB);
+
+    ctx.strokeStyle = pal.text;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, padT + plotH); ctx.stroke();
+
+    // Meaningful delta wisps streaming between ghosts!
+    const topY = Math.min(yA, yB), botY = Math.max(yA, yB);
+    for (let k = 0; k < 6; k++) {
+      const frac = ((d3.t * 0.9 + k / 6) % 1);
+      const gy = botY - (botY - topY) * frac;
+      ctx.fillStyle = sB >= sA ? pal.goldBright : pal.cyan;
+      ctx.globalAlpha = 1 - Math.abs(frac - 0.5) * 1.6;
+      ctx.beginPath();
+      ctx.arc(px + Math.sin(d3.t * 6 + k) * 4, gy, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Ghost markers
+    ctx.fillStyle = pal.cyan;
+    ctx.beginPath(); ctx.arc(px, yA, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = pal.goldBright;
+    ctx.beginPath(); ctx.arc(px, yB, 6.5, 0, Math.PI * 2); ctx.fill();
+
+    // Axis labels
+    ctx.fillStyle = pal.muted;
+    ctx.font = '600 11px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('27k', 8, padT + 8);
+    ctx.fillText('14k', 8, padT + plotH * 0.5 + 4);
+    ctx.fillText('0', 18, padT + plotH);
+
+    // Update DOM metrics
+    const distName = d3.meters < 240 ? 'Belltown' : d3.meters < 480 ? 'Evergreen Wood' : 'Dawnspire';
+    $('d3-pos').textContent = Math.round(d3.meters) + ' m';
+    $('d3-dist-name').textContent = distName;
+    const diff = sB - sA;
+    $('d3-delta').textContent = (diff >= 0 ? '+' : '') + diff.toLocaleString() + ' pts';
+    const labelA = d3.mode === 0 ? 'Steady Courier' : 'Air Bell Chaser';
+    $('d3-leader').textContent = diff >= 0 ? `Express +${diff.toLocaleString()}` : `${labelA} +${Math.abs(diff).toLocaleString()}`;
+
+    const rows = [
+      { name: 'High-Line Express (Carry 5+)', val: sB, col: 'var(--gold)' },
+      { name: labelA, val: sA, col: 'var(--cyan)' }
+    ];
+    $('d3-bars').innerHTML = rows.map(r => `
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;">
+          <span>${r.name}</span>
+          <strong style="font-family:var(--mono);">${r.val.toLocaleString()} pts</strong>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (r.val / maxScore) * 100)}%;background:${r.col};"></div></div>
+      </div>
+    `).join('');
+  }
+
+  // Build D3 Waypoint buttons
+  const wpWrap = $('d3-waypoints');
+  D3_WAYPOINTS.forEach(wp => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'wp-btn';
+    b.innerHTML = `<span class="wp-m">${wp.m} m</span><span class="wp-t">${wp.label}</span>`;
+    b.title = wp.note;
+    b.addEventListener('click', () => {
+      d3.playing = false;
+      $('d3-play').textContent = 'Play Scrub';
+      d3.meters = wp.m;
+      $('d3-slider').value = String(wp.m);
+      d3Draw();
+    });
+    wpWrap.appendChild(b);
+  });
+
+  $('d3-slider').addEventListener('input', e => {
+    d3.playing = false;
+    $('d3-play').textContent = 'Play Scrub';
+    d3.meters = Number(e.target.value);
+    d3Draw();
+  });
+  $('d3-play').addEventListener('click', () => {
+    d3.playing = !d3.playing;
+    if (d3.playing && d3.meters >= 715) d3.meters = 0;
+    $('d3-play').textContent = d3.playing ? 'Pause Scrub' : 'Play Scrub';
+  });
+  $('d3-compare').addEventListener('click', () => {
+    d3.mode = (d3.mode + 1) % 2;
+    $('d3-compare').textContent = d3.mode === 0 ? 'Compare: Steady vs Express' : 'Compare: Air-Only vs Express';
+    d3Draw();
+  });
+  $('d3-inputs-slider').addEventListener('input', d3UpdateCodec);
+  d3UpdateCodec();
+
+  // ==================== DIRECTION 04: LIVING VILLAGE (12 REAL QUESTS) ====================
+  const VILLAGE_HOUSES = [
+    { id: 0, name: 'Candle Cottage', task: 'Deliver to a chimney', key: 'delivered >= 1', cozy: true, x: 75, y: 288, w: 50, h: 40, spire: false },
+    { id: 1, name: 'The Bell Tower', task: 'Link 4 bells before landing', key: 'maxChain >= 4', cozy: true, x: 145, y: 256, w: 42, h: 66, spire: true },
+    { id: 2, name: 'Ginger Mill', task: 'Dash on gold 5 times', key: 'perfects >= 5', cozy: true, x: 215, y: 286, w: 54, h: 44, spire: false },
+    { id: 3, name: 'Sleigh Barn', task: 'Launch a sleigh', key: 'flights >= 1', cozy: true, x: 292, y: 294, w: 58, h: 38, spire: false },
+    { id: 4, name: 'Holly House', task: 'Fly through all 3 wreaths', key: 'cleanFlights >= 1', cozy: true, x: 372, y: 278, w: 50, h: 42, spire: false },
+    { id: 5, name: 'Star Bakery', task: 'Collect 60 stars in one run', key: 'stars >= 60', cozy: true, x: 446, y: 292, w: 54, h: 40, spire: false },
+    { id: 6, name: 'Ember Forge', task: 'Dive onto a coal sprite', key: 'diveStomps >= 1', cozy: false, x: 112, y: 208, w: 50, h: 38, spire: false },
+    { id: 7, name: 'The Post Office', task: '3 deliveries with a chain of 2+', key: 'express >= 3', cozy: false, x: 256, y: 210, w: 56, h: 40, spire: false },
+    { id: 8, name: 'The Lantern Inn', task: 'Light 6 houses in a row without a hit', key: 'longest >= 6', cozy: false, x: 525, y: 274, w: 56, h: 44, spire: false },
+    { id: 9, name: 'Moon Chapel', task: 'Link 7 bells before landing', key: 'maxChain >= 7', cozy: false, x: 598, y: 230, w: 44, h: 66, spire: true },
+    { id: 10, name: 'Frost Keep', task: 'Charm the wyrm after 480 m', key: 'charms >= 1', cozy: false, x: 666, y: 244, w: 50, h: 56, spire: true },
+    { id: 11, name: 'Dawn Castle', task: 'Launch 3 sleighs in one run', key: 'flights >= 3', cozy: false, x: 726, y: 204, w: 56, h: 74, spire: true }
+  ];
+
+  const d4 = {
+    lit: new Set([0, 1, 2, 3, 5]),
+    selected: 0,
+    pinned: 4,
+    filter: 'all',
+    animTimer: null,
+    pCanvas: $('d4-particles'),
+    pCtx: $('d4-particles').getContext('2d'),
+    smoke: [],
+    t: 0
+  };
+
+  function d4Render() {
+    const svg = $('d4-svg');
+    const isLight = state.theme === 'light';
+    const litTotal = d4.lit.size;
+    $('d4-lit-pill').textContent = `${litTotal} / 12 Lit`;
+
+    // Hill contours + lantern paths between lit houses
+    let out = '';
+    out += `<path d="M0 245 Q200 185 410 232 T800 198 L800 390 L0 390 Z" fill="${isLight ? '#b4cde8' : '#132454'}"/>`;
+    out += `<path d="M0 305 Q240 258 470 296 T800 268 L800 390 L0 390 Z" fill="${isLight ? '#d5e4f4' : '#1b3066'}"/>`;
+    out += `<path d="M0 342 Q320 318 800 335 L800 390 L0 390 Z" fill="${isLight ? '#ffffff' : '#253d7a'}"/>`;
+
+    // Connecting stardust sightlines between consecutive lit houses
+    const litArr = VILLAGE_HOUSES.filter(h => d4.lit.has(h.id));
+    for (let i = 0; i < litArr.length - 1; i++) {
+      const a = litArr[i], b = litArr[i + 1];
+      out += `<line x1="${a.x + a.w / 2}" y1="${a.y + 12}" x2="${b.x + b.w / 2}" y2="${b.y + 12}" stroke="${isLight ? '#c77f00' : '#f5c857'}" stroke-opacity="0.38" stroke-width="1.5" stroke-dasharray="4 5"/>`;
+    }
+
+    // Draw all 12 houses
+    for (const h of VILLAGE_HOUSES) {
+      const isLit = d4.lit.has(h.id);
+      const isSel = d4.selected === h.id;
+      const isPin = d4.pinned === h.id;
+      const dimmed = (d4.filter === 'cozy' && !h.cozy) || (d4.filter === 'play' && h.cozy);
+      const wall = isLit ? (h.cozy ? '#9e3848' : '#276d7a') : (isLight ? '#6e7fa3' : '#24325c');
+      const roofCol = isLit ? (h.cozy ? '#c22943' : '#4a3d8a') : (isLight ? '#4b5b80' : '#354575');
+      const winCol = isLit ? '#ffd65c' : (isLight ? '#38466b' : '#121c3d');
+      const snowCol = '#ffffff';
+      const strokeCol = isSel ? '#5ce1f6' : (isLight ? '#1a2444' : '#090f24');
+
+      out += `<g class="house-node ${isSel ? 'selected' : ''}" data-hid="${h.id}" opacity="${dimmed ? 0.28 : 1}">`;
+      if (isLit) {
+        out += `<circle cx="${h.x + h.w / 2}" cy="${h.y + h.h * 0.45}" r="${h.w * 0.72}" fill="${isLight ? 'rgba(245,180,30,0.16)' : 'rgba(255,212,92,0.14)'}"/>`;
+      }
+      // Roof
+      const peakY = h.spire ? h.y - 26 : h.y - 16;
+      out += `<polygon points="${h.x - 5},${h.y + 2} ${h.x + h.w / 2},${peakY} ${h.x + h.w + 5},${h.y + 2}" fill="${roofCol}" stroke="${strokeCol}" stroke-width="2"/>`;
+      out += `<polyline points="${h.x - 4},${h.y + 1} ${h.x + h.w / 2},${peakY} ${h.x + h.w + 4},${h.y + 1}" fill="none" stroke="${snowCol}" stroke-width="3" stroke-linecap="round"/>`;
+      // Body
+      out += `<rect x="${h.x}" y="${h.y}" width="${h.w}" height="${h.h}" rx="2" fill="${wall}" stroke="${strokeCol}" stroke-width="2"/>`;
+      // Windows
+      const wx1 = h.x + h.w * 0.24 - 4, wx2 = h.x + h.w * 0.76 - 5;
+      out += `<rect x="${wx1}" y="${h.y + 10}" width="9" height="12" rx="1" fill="${winCol}"/>`;
+      out += `<rect x="${wx2}" y="${h.y + 10}" width="9" height="12" rx="1" fill="${winCol}"/>`;
+      // Door
+      out += `<rect x="${h.x + h.w / 2 - 5}" y="${h.y + h.h - 15}" width="10" height="15" rx="1" fill="${isLit ? '#e84355' : '#1b2442'}"/>`;
+      // Pin badge
+      if (isPin) {
+        out += `<circle cx="${h.x + h.w / 2}" cy="${peakY - 11}" r="5.5" fill="#3ee5b8" stroke="#080e22" stroke-width="1.5"/>`;
+      }
+      // Number label
+      out += `<text x="${h.x + h.w / 2}" y="${h.y + h.h + 13}" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="${isLight ? '#182448' : '#e6efff'}">${String(h.id + 1).padStart(2, '0')}</text>`;
+      out += `</g>`;
+    }
+    svg.innerHTML = out;
+
+    svg.querySelectorAll('.house-node').forEach(node => {
+      node.addEventListener('click', () => {
+        d4.selected = Number(node.dataset.hid);
+        d4Render();
+        playSfx(d4.lit.has(d4.selected) ? 'bell' : 'jump', d4.selected + 1);
+      });
+    });
+
+    // Update detail card
+    const cur = VILLAGE_HOUSES[d4.selected];
+    const isLit = d4.lit.has(cur.id);
+    $('d4-detail-name').textContent = cur.name;
+    $('d4-detail-badge').textContent = `House ${String(cur.id + 1).padStart(2, '0')} · ${cur.cozy ? 'Cozy + Play' : 'Play Mastery'}`;
+    $('d4-detail-task').textContent = cur.task;
+    $('d4-detail-note').textContent = `Condition: ${cur.key} in a single run. ${d4.pinned === cur.id ? 'Currently pinned to Run HUD.' : ''}`;
+    $('d4-toggle-lit').textContent = isLit ? 'Extinguish Landmark' : 'Light Landmark';
+    $('d4-pin-goal').textContent = d4.pinned === cur.id ? 'Pinned to Run HUD' : 'Pin to Run HUD';
+    $('d4-status-line').textContent = litTotal === 12
+      ? 'All 12 landmarks lit! Aurora Stardust Trail active across the ridge.'
+      : `${12 - litTotal} landmarks left to unlock the permanent Stardust Trail.`;
+
+    // Mini grid
+    const mg = $('d4-mini-grid');
+    mg.innerHTML = '';
+    for (const h of VILLAGE_HOUSES) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'house-pill' + (d4.lit.has(h.id) ? ' is-lit' : '') + (d4.selected === h.id ? ' is-selected' : '');
+      b.textContent = `${String(h.id + 1).padStart(2, '0')} ${h.name}`;
+      b.addEventListener('click', () => { d4.selected = h.id; d4Render(); });
+      mg.appendChild(b);
+    }
+  }
+
+  function d4TickParticles(dt) {
+    d4.t += dt;
+    const ctx = d4.pCtx;
+    const W = d4.pCanvas.width, H = d4.pCanvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Aurora Ribbon when all 12 are lit!
+    if (d4.lit.size === 12) {
+      const g = ctx.createLinearGradient(0, 30, W, 110);
+      g.addColorStop(0, 'rgba(62, 229, 184, 0.05)');
+      g.addColorStop(0.35, 'rgba(92, 225, 246, 0.34)');
+      g.addColorStop(0.7, 'rgba(184, 140, 255, 0.32)');
+      g.addColorStop(1, 'rgba(245, 200, 87, 0.08)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, 75);
+      for (let x = 0; x <= W; x += 40) {
+        ctx.lineTo(x, 62 + Math.sin(x * 0.012 + d4.t * 1.4) * 20);
+      }
+      for (let x = W; x >= 0; x -= 40) {
+        ctx.lineTo(x, 112 + Math.sin(x * 0.012 + d4.t * 1.4 + 1) * 18);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Spawn warm chimney embers from lit houses
+    if (Math.random() < 0.45 && d4.lit.size > 0) {
+      const arr = [...d4.lit];
+      const hid = arr[Math.floor(Math.random() * arr.length)];
+      const h = VILLAGE_HOUSES[hid];
+      d4.smoke.push({
+        x: h.x + h.w * 0.7, y: h.y - 8,
+        vx: (Math.random() - 0.3) * 14, vy: -22 - Math.random() * 18,
+        life: 1.5, maxLife: 1.5, gold: Math.random() < 0.45
+      });
+    }
+    for (let i = d4.smoke.length - 1; i >= 0; i--) {
+      const p = d4.smoke[i];
+      p.life -= dt;
+      p.x += p.vx * dt + Math.sin(d4.t * 3 + i) * 4 * dt;
+      p.y += p.vy * dt;
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife) * 0.8;
+      ctx.fillStyle = p.gold ? '#ffe066' : '#dceaff';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.gold ? 2.2 : 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      if (p.life <= 0) d4.smoke.splice(i, 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  $('d4-toggle-lit').addEventListener('click', () => {
+    if (d4.lit.has(d4.selected)) d4.lit.delete(d4.selected);
+    else { d4.lit.add(d4.selected); playSfx('deliver'); }
+    d4Render();
+  });
+  $('d4-pin-goal').addEventListener('click', () => {
+    d4.pinned = d4.selected;
+    d4Render();
+  });
+  $('d4-light-all').addEventListener('click', () => {
+    VILLAGE_HOUSES.forEach(h => d4.lit.add(h.id));
+    playSfx('charm');
+    d4Render();
+  });
+  $('d4-clear-all').addEventListener('click', () => {
+    d4.lit.clear();
+    d4Render();
+  });
+  $('d4-animate').addEventListener('click', () => {
+    if (d4.animTimer) { clearInterval(d4.animTimer); d4.animTimer = null; }
+    d4.lit.clear();
+    let idx = 0;
+    d4Render();
+    d4.animTimer = setInterval(() => {
+      if (idx >= VILLAGE_HOUSES.length) { clearInterval(d4.animTimer); d4.animTimer = null; return; }
+      d4.lit.add(idx);
+      d4.selected = idx;
+      playSfx(idx === 11 ? 'charm' : 'bell', idx + 1);
+      d4Render();
+      idx++;
+    }, 260);
+  });
+  document.querySelectorAll('.d4-filter').forEach(btn => {
+    btn.addEventListener('click', () => {
+      d4.filter = btn.dataset.filter;
+      document.querySelectorAll('.d4-filter').forEach(b => b.classList.toggle('active', b === btn));
+      d4Render();
+    });
+  });
+  d4Render();
+
+  // ==================== DIRECTION 05: ADVENT GIFT ATLAS ====================
+  const DAILY_SEEDS = {
+    '2026-12-17': [
+      { shape: 'carol', low: false, m: 65, bells: 3, dist: 'Belltown' },
+      { shape: 'fork', low: true, m: 148, bells: 3, dist: 'Belltown' },
+      { shape: 'spire', low: false, m: 224, bells: 3, dist: 'Belltown' },
+      { shape: 'swoop', low: true, m: 306, bells: 1, dist: 'Evergreen' },
+      { shape: 'steps', low: false, m: 382, bells: 2, dist: 'Evergreen' },
+      { shape: 'gallop', low: true, m: 460, bells: 2, dist: 'Evergreen' },
+      { shape: 'peal', low: false, m: 540, bells: 2, dist: 'Dawnspire' },
+      { shape: 'bridge', low: true, m: 622, bells: 2, dist: 'Dawnspire' },
+      { shape: 'peal', low: false, m: 695, bells: 2, dist: 'Dawnspire' }
+    ],
+    '2026-12-25': [
+      { shape: 'carol', low: false, m: 65, bells: 3, dist: 'Belltown' },
+      { shape: 'swoop', low: true, m: 145, bells: 1, dist: 'Belltown' },
+      { shape: 'gallop', low: true, m: 222, bells: 2, dist: 'Belltown' },
+      { shape: 'bridge', low: true, m: 304, bells: 2, dist: 'Evergreen' },
+      { shape: 'spire', low: false, m: 385, bells: 3, dist: 'Evergreen' },
+      { shape: 'fork', low: true, m: 462, bells: 3, dist: 'Evergreen' },
+      { shape: 'spire', low: false, m: 542, bells: 3, dist: 'Dawnspire' },
+      { shape: 'fork', low: true, m: 620, bells: 3, dist: 'Dawnspire' },
+      { shape: 'steps', low: false, m: 694, bells: 2, dist: 'Dawnspire' }
+    ],
+    '2027-01-01': [
+      { shape: 'carol', low: false, m: 65, bells: 3, dist: 'Belltown' },
+      { shape: 'fork', low: true, m: 148, bells: 3, dist: 'Belltown' },
+      { shape: 'spire', low: false, m: 226, bells: 3, dist: 'Belltown' },
+      { shape: 'swoop', low: true, m: 305, bells: 1, dist: 'Evergreen' },
+      { shape: 'spire', low: false, m: 386, bells: 3, dist: 'Evergreen' },
+      { shape: 'fork', low: true, m: 464, bells: 3, dist: 'Evergreen' },
+      { shape: 'peal', low: false, m: 540, bells: 2, dist: 'Dawnspire' },
+      { shape: 'bridge', low: true, m: 624, bells: 2, dist: 'Dawnspire' },
+      { shape: 'steps', low: false, m: 696, bells: 2, dist: 'Dawnspire' }
+    ]
+  };
+
+  const d5 = {
+    seed: '2026-12-17',
+    selected: 1, // start on a LOW gift to showcase the fork immediately!
+    simLine: 'low',
+    banked: { '2026-12-17': new Set([0, 2, 4]), '2026-12-25': new Set([0, 1]), '2027-01-01': new Set([0]) },
+    fresh: new Set([0]),
+    canvas: $('d5-canvas'),
+    ctx: $('d5-canvas').getContext('2d'),
+    aCanvas: $('d5-aurora-canvas'),
+    aCtx: $('d5-aurora-canvas').getContext('2d'),
+    t: 0
+  };
+
+  function d5RenderStrip() {
+    const list = DAILY_SEEDS[d5.seed];
+    const bankSet = d5.banked[d5.seed];
+    const strip = $('d5-strip');
+    strip.innerHTML = '';
+    list.forEach((v, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      const status = bankSet.has(i) ? (d5.fresh.has(i) ? 'fresh' : 'saved') : '';
+      b.className = 'gift-slot ' + status + (d5.selected === i ? ' selected' : '');
+      b.innerHTML = `<span class="g-num">V${i + 1} · ${v.m}m</span><span class="g-line" style="color:${v.low ? 'var(--mint)' : 'var(--gold)'}">${v.low ? 'Low Roof' : 'High Bell'}</span><span style="font-size:11px;color:var(--muted);">${bankSet.has(i) ? 'Banked' : 'Missed'}</span>`;
+      b.addEventListener('click', () => {
+        d5.selected = i;
+        d5.simLine = v.low ? 'low' : 'high';
+        $('d5-line-high').classList.toggle('active', d5.simLine === 'high');
+        $('d5-line-low').classList.toggle('active', d5.simLine === 'low');
+        d5RenderStrip();
+      });
+      strip.appendChild(b);
+    });
+
+    const cur = list[d5.selected];
+    const isBanked = bankSet.has(d5.selected);
+    $('d5-verse-title').textContent = `Verse ${d5.selected + 1} · ${cur.shape.toUpperCase()} (${cur.low ? 'Low Roof Gift' : 'High Bell Gift'})`;
+    $('d5-shape-name').textContent = cur.shape;
+    $('d5-shape-meta').textContent = `${cur.bells} bells · ${cur.dist}`;
+    $('d5-clue-dist').textContent = cur.m + ' m';
+    $('d5-clue-dir').textContent = cur.low ? 'Skip first bell -> land low' : 'Dash bell 1 -> bell 2 arc';
+    $('d5-toggle-bank').textContent = isBanked ? 'Unbank Gift' : 'Bank This Present';
+    $('d5-count-pill').textContent = `${bankSet.size} / 9 Banked`;
+    const match = (cur.low && d5.simLine === 'low') || (!cur.low && d5.simLine === 'high');
+    $('d5-tactic-text').innerHTML = match
+      ? `<strong style="color:var(--mint);">Gift Collected!</strong> ${cur.low ? 'Skipping the bell drops you cleanly onto the low roof gift.' : 'Linking bells carries you straight through the high gift arc.'}`
+      : `<strong style="color:var(--ruby);">Gift Missed!</strong> ${cur.low ? 'Chasing the bell carried you 115 px ABOVE the low gift.' : 'Landing early drops beneath the high gift on Bell 2.'}`;
+  }
+
+  function d5Draw(dt) {
+    d5.t += dt;
+    const ctx = d5.ctx;
+    const W = d5.canvas.width, H = d5.canvas.height;
+    const pal = stagePalette();
+    const cur = DAILY_SEEDS[d5.seed][d5.selected];
+
+    const sg = ctx.createLinearGradient(0, 0, 0, H);
+    sg.addColorStop(0, pal.skyTop);
+    sg.addColorStop(1, pal.skyBot);
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, 0, W, H);
+
+    const roofY = H * 0.76;
+    // Two roofs with gap
+    ctx.fillStyle = pal.roofWall;
+    ctx.fillRect(20, roofY, 220, H - roofY);
+    ctx.fillRect(320, roofY, 420, H - roofY);
+    ctx.fillStyle = pal.snow;
+    ctx.fillRect(18, roofY - 4, 224, 6);
+    ctx.fillRect(318, roofY - 4, 424, 6);
+
+    // Bells on high line
+    const bell1 = { x: 292, y: roofY - 96 };
+    const bell2 = { x: 430, y: roofY - 134 };
+    [bell1, bell2].forEach(b => {
+      ctx.fillStyle = pal.goldBright;
+      ctx.beginPath(); ctx.arc(b.x, b.y, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = pal.ink; ctx.lineWidth = 2; ctx.stroke();
+    });
+
+    // Gift position (real course.js:72-73 logic: Low at y-16, High at top-131)
+    const gx = cur.low ? 520 : 498;
+    const gy = cur.low ? roofY - 22 : roofY - 148;
+    ctx.fillStyle = pal.ruby;
+    ctx.fillRect(gx - 13, gy - 13, 26, 22);
+    ctx.fillStyle = pal.goldBright;
+    ctx.fillRect(gx - 3, gy - 13, 6, 22);
+    ctx.fillRect(gx - 13, gy - 4, 26, 5);
+    ctx.strokeStyle = pal.snow;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(gx - 13, gy - 13, 26, 22);
+
+    // High line path
+    ctx.strokeStyle = d5.simLine === 'high' ? pal.goldBright : 'rgba(245,200,87,0.28)';
+    ctx.lineWidth = d5.simLine === 'high' ? 3 : 1.5;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(190, roofY - 8);
+    ctx.quadraticCurveTo(245, roofY - 90, bell1.x, bell1.y);
+    ctx.quadraticCurveTo(360, roofY - 135, bell2.x, bell2.y);
+    ctx.quadraticCurveTo(510, roofY - 170, 620, roofY - 68);
+    ctx.stroke();
+
+    // Low line path (skip bell!)
+    ctx.strokeStyle = d5.simLine === 'low' ? pal.mint : 'rgba(62,229,184,0.28)';
+    ctx.lineWidth = d5.simLine === 'low' ? 3 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(225, roofY - 8);
+    ctx.quadraticCurveTo(285, roofY - 65, 355, roofY - 6);
+    ctx.lineTo(620, roofY - 6);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Animated fox tracing selected line
+    const p = (d5.t * 0.42) % 1;
+    let fx, fy;
+    if (d5.simLine === 'high') {
+      fx = 190 + p * 430;
+      fy = roofY - 8 - Math.sin(p * Math.PI) * 145;
+    } else {
+      fx = 225 + p * 395;
+      fy = p < 0.35 ? roofY - 8 - Math.sin((p / 0.35) * Math.PI) * 52 : roofY - 2;
+    }
+    drawStylizedFox(ctx, fx, fy, d5.t, '#f23d43', d5.simLine === 'high' ? 'dash' : 'run', false);
+
+    // Aurora scarf unlock preview canvas
+    const ac = d5.aCtx;
+    const AW = d5.aCanvas.width, AH = d5.aCanvas.height;
+    const bankedCount = d5.banked[d5.seed].size;
+    const unlocked = bankedCount === 9;
+    ac.fillStyle = pal.skyTop;
+    ac.fillRect(0, 0, AW, AH);
+    // Flowing Aurora wave ribbon
+    for (let i = 0; i < 9; i++) {
+      const lit = i < bankedCount;
+      const x0 = 26 + i * 42;
+      ac.fillStyle = lit ? `hsl(${(150 + i * 24 + (unlocked ? d5.t * 110 : 0)) % 360}, 85%, 64%)` : 'rgba(140,165,210,0.18)';
+      ac.beginPath();
+      ac.roundRect(x0, 22, 32, 12, 6);
+      ac.fill();
+    }
+    drawStylizedFox(ac, AW * 0.56, AH * 0.78, d5.t, unlocked ? 'aurora' : '#5e7094', 'run', unlocked);
+    ac.fillStyle = unlocked ? pal.goldBright : pal.muted;
+    ac.font = '700 12px monospace';
+    ac.textAlign = 'center';
+    ac.fillText(unlocked ? 'AURORA SCARF UNLOCKED!' : `${9 - bankedCount} MORE DAILY GIFTS FOR AURORA`, AW * 0.5, AH - 14);
+  }
+
+  document.querySelectorAll('.d5-seed').forEach(btn => {
+    btn.addEventListener('click', () => {
+      d5.seed = btn.dataset.seed;
+      document.querySelectorAll('.d5-seed').forEach(b => b.classList.toggle('active', b === btn));
+      d5RenderStrip();
+    });
+  });
+  $('d5-line-high').addEventListener('click', () => {
+    d5.simLine = 'high';
+    $('d5-line-high').classList.add('active');
+    $('d5-line-low').classList.remove('active');
+    d5RenderStrip();
+  });
+  $('d5-line-low').addEventListener('click', () => {
+    d5.simLine = 'low';
+    $('d5-line-low').classList.add('active');
+    $('d5-line-high').classList.remove('active');
+    d5RenderStrip();
+  });
+  $('d5-toggle-bank').addEventListener('click', () => {
+    const s = d5.banked[d5.seed];
+    if (s.has(d5.selected)) { s.delete(d5.selected); d5.fresh.delete(d5.selected); }
+    else { s.add(d5.selected); d5.fresh.add(d5.selected); playSfx(s.size === 9 ? 'charm' : 'gold', s.size); }
+    d5RenderStrip();
+  });
+  $('d5-bank-all').addEventListener('click', () => {
+    const s = d5.banked[d5.seed];
+    for (let i = 0; i < 9; i++) s.add(i);
+    playSfx('charm');
+    d5RenderStrip();
+  });
+  d5RenderStrip();
+
+  // ==================== DIRECTION 06: PHRASE COMPOSER ====================
+  const PHRASES = [
+    { id: 'C', name: 'Carol Bells', desc: '3-bell climbing arc', bells: 3, chimney: false, risk: 15, steady: 1400, carry: 2400, wide: false, wreaths: false },
+    { id: 'E', name: 'Chimney Express', desc: 'High bells -> lit stack', bells: 2, chimney: true, risk: 22, steady: 2600, carry: 4900, wide: false, wreaths: false },
+    { id: 'W', name: 'Evergreen Wide', desc: '165 px marked blue gap', bells: 2, chimney: false, risk: 58, steady: 1900, carry: 2800, wide: true, wreaths: false },
+    { id: 'D', name: 'Double Chasm', desc: '270 px Lap 2 twin-bell', bells: 2, chimney: false, risk: 82, steady: 2200, carry: 3600, wide: true, wreaths: false },
+    { id: 'G', name: 'Coal Gauntlet', desc: 'Hovering coal + stars', bells: 1, chimney: true, risk: 48, steady: 2100, carry: 3100, wide: false, wreaths: false },
+    { id: 'S', name: 'Sleigh Wreaths', desc: '3 airborne bonus hoops', bells: 0, chimney: false, risk: 28, steady: 3200, carry: 3200, wide: false, wreaths: true }
+  ];
+
+  const d6 = {
+    slots: ['C', 'E', 'W', 'S'],
+    activeSlot: 0,
+    lap: 2,
+    strict: true,
+    progress: 0,
+    running: true,
+    canvas: $('d6-canvas'),
+    ctx: $('d6-canvas').getContext('2d'),
+    t: 0
+  };
+
+  function d6RenderUI() {
+    const slotsEl = $('d6-slots');
+    slotsEl.innerHTML = '';
+    d6.slots.forEach((pid, idx) => {
+      const ph = PHRASES.find(p => p.id === pid);
+      const div = document.createElement('button');
+      div.type = 'button';
+      div.className = 'phrase-slot' + (d6.activeSlot === idx ? ' active-bar' : '');
+      div.innerHTML = `<span class="metric-k">Bar 0${idx + 1}</span><strong style="font-size:13.5px;">${ph.name}</strong><span style="font-size:11.5px;color:var(--muted);">${ph.desc}</span>`;
+      div.addEventListener('click', () => { d6.activeSlot = idx; d6RenderUI(); });
+      slotsEl.appendChild(div);
+    });
+
+    const palEl = $('d6-palette');
+    palEl.innerHTML = '';
+    PHRASES.forEach(ph => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'phrase-chip';
+      b.innerHTML = `<strong>${ph.name}</strong><span style="font-size:11.5px;color:var(--muted);">${ph.desc}</span>`;
+      b.addEventListener('click', () => {
+        d6.slots[d6.activeSlot] = ph.id;
+        d6.activeSlot = (d6.activeSlot + 1) % 4;
+        d6.progress = 0;
+        playSfx('bell', d6.activeSlot + 1);
+        d6RenderUI();
+      });
+      palEl.appendChild(b);
+    });
+
+    const chosen = d6.slots.map(id => PHRASES.find(p => p.id === id));
+    const paceMult = 0.85 + d6.lap * 0.15;
+    const steady = Math.round(chosen.reduce((s, p) => s + p.steady, 0) * paceMult);
+    const carry = Math.round(chosen.reduce((s, p) => s + p.carry, 0) * paceMult);
+    const risk = Math.min(98, Math.round(chosen.reduce((s, p) => s + p.risk, 0) / 4 * (d6.strict ? 1.15 : 0.45) + (d6.lap - 1) * 7));
+    const seed = `hs4-${d6.slots.join('')}-L${d6.lap}${d6.strict ? 'S' : 'C'}`;
+    $('d6-seed-code').textContent = seed;
+    $('d6-proj-score').textContent = carry.toLocaleString();
+    $('d6-steady-pts').textContent = steady.toLocaleString();
+    $('d6-carry-pts').textContent = carry.toLocaleString();
+    $('d6-gap-risk').textContent = risk + '%';
+    $('d6-pace-val').textContent = 'Lap ' + d6.lap;
+    $('d6-pace-sub').textContent = `${LAP_SPEEDS[d6.lap]} px/s · ${d6.strict ? 'Strict' : 'Cozy'}`;
+    $('d6-risk-badge').textContent = risk > 65 ? 'High Mastery' : risk > 38 ? 'Balanced Risk' : 'Cozy Flow';
+    $('d6-share-url').textContent = `https://hearthstep.mistystep.io/?compose=${seed}`;
+  }
+
+  function d6Draw(dt) {
+    d6.t += dt;
+    if (d6.running) d6.progress = (d6.progress + dt * (0.14 + d6.lap * 0.035)) % 1;
+    const ctx = d6.ctx;
+    const W = d6.canvas.width, H = d6.canvas.height;
+    const pal = stagePalette();
+
+    const sg = ctx.createLinearGradient(0, 0, 0, H);
+    sg.addColorStop(0, pal.skyTop);
+    sg.addColorStop(1, pal.skyBot);
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, 0, W, H);
+
+    const barW = (W - 40) / 4;
+    const baseY = H * 0.77;
+
+    d6.slots.forEach((pid, idx) => {
+      const ph = PHRASES.find(p => p.id === pid);
+      const bx = 20 + idx * barW;
+      const gap = ph.wide ? 54 : 18;
+      // Roof
+      ctx.fillStyle = pal.roofWall;
+      ctx.fillRect(bx + gap, baseY, barW - gap - 6, H - baseY);
+      ctx.fillStyle = pal.snow;
+      ctx.fillRect(bx + gap - 2, baseY - 3, barW - gap - 2, 5);
+      // Wide gap marker
+      if (ph.wide) {
+        ctx.strokeStyle = pal.cyan;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(bx + 2, baseY + 8);
+        ctx.lineTo(bx + gap - 4, baseY + 8);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      // Bells
+      for (let b = 0; b < ph.bells; b++) {
+        const cx = bx + 28 + b * 48;
+        const cy = baseY - 62 - (b % 2) * 32;
+        ctx.fillStyle = pal.goldBright;
+        ctx.beginPath(); ctx.arc(cx, cy, 7.5, 0, Math.PI * 2); ctx.fill();
+      }
+      // Chimney
+      if (ph.chimney) {
+        ctx.fillStyle = '#a83444';
+        ctx.fillRect(bx + barW - 44, baseY - 18, 18, 18);
+        ctx.fillStyle = pal.mint;
+        ctx.fillRect(bx + barW - 47, baseY - 22, 24, 4);
+      }
+      // Sleigh wreaths
+      if (ph.wreaths) {
+        for (let r = 0; r < 3; r++) {
+          ctx.strokeStyle = pal.mint;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(bx + 36 + r * 54, baseY - 64 - (r % 2) * 34, 14, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      // Bar label
+      ctx.fillStyle = pal.muted;
+      ctx.font = '600 10.5px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`0${idx + 1} ${ph.name}`, bx + 4, H - 10);
+    });
+
+    // Fox running across composed course
+    const fx = 28 + d6.progress * (W - 60);
+    const barIdx = Math.min(3, Math.floor(d6.progress * 4));
+    const curPh = PHRASES.find(p => p.id === d6.slots[barIdx]);
+    const localP = (d6.progress * 4) % 1;
+    const fy = curPh.wreaths
+      ? baseY - 76 - Math.sin(localP * Math.PI * 2) * 20
+      : baseY - Math.abs(Math.sin(localP * Math.PI * 2)) * (curPh.bells ? 72 : 34);
+    drawStylizedFox(ctx, fx, fy, d6.t, '#25e3ac', curPh.bells ? 'dash' : 'run', false);
+  }
+
+  $('d6-run-btn').addEventListener('click', () => {
+    d6.running = !d6.running;
+    $('d6-run-btn').textContent = d6.running ? 'Pause Preview' : 'Run Composed Course';
+    $('d6-run-status').textContent = d6.running ? 'Previewing' : 'Paused';
+  });
+  $('d6-rand-btn').addEventListener('click', () => {
+    d6.slots = Array.from({ length: 4 }, () => PHRASES[Math.floor(Math.random() * PHRASES.length)].id);
+    d6.progress = 0;
+    playSfx('gold', 2);
+    d6RenderUI();
+  });
+  document.querySelectorAll('.d6-lap').forEach(b => {
+    b.addEventListener('click', () => {
+      d6.lap = Number(b.dataset.lap);
+      document.querySelectorAll('.d6-lap').forEach(x => x.classList.toggle('active', x === b));
+      d6RenderUI();
+    });
+  });
+  $('d6-strict-toggle').addEventListener('click', () => {
+    d6.strict = !d6.strict;
+    $('d6-strict-toggle').textContent = d6.strict ? 'Rules: Strict' : 'Rules: Cozy';
+    d6RenderUI();
+  });
+  $('d6-copy-btn').addEventListener('click', async () => {
+    const txt = $('d6-share-url').textContent;
+    try { await navigator.clipboard.writeText(txt); } catch {}
+    $('d6-copy-btn').textContent = 'Copied Course Seed!';
+    setTimeout(() => { $('d6-copy-btn').textContent = 'Copy Course Seed'; }, 1400);
+  });
+  d6RenderUI();
+
+  // ==================== TAB 07: EMPIRICAL AUDIT FINDINGS ====================
+  const AUDIT_FINDINGS = [
+    {
+      cat: 'bug', sev: 'High · Mobile A11y', badge: 'ruby',
+      title: 'Landscape Phone Drops 7 Controls Below 44px Touch Minimum + Overflows Help',
+      ref: 'public/style.css:168-179, 24-27',
+      evidence: 'Headless Chrome at 667x375 measured 7 interactive controls below WCAG 44px: Help (36x46), Mute (36x46), Daily Run (90x36), Cozy (69x36), Scarves (91x36), Privacy (40x36), Terms (34x36). Help modal scrolled (scrollH 366 > clientH 360). Also h1 overlaps .bar vertically on 1440x900 (90 < 96), 1280x720 (72 < 77), and 667x375 (26 < 55).',
+      fix: 'Raise landscape min-height/min-width to 44px, shift h1 top below bar height + safe margin, and tighten landscape .panel.guide padding.'
+    },
+    {
+      cat: 'bug', sev: 'High · Silent Data Loss', badge: 'ruby',
+      title: 'v4 Ghost Replays Silently Drop Past ~590 Inputs & Wipe Saved Ghosts',
+      ref: 'public/ghost.js:7,24 · public/main.js:601 · public/records.js:56-68',
+      evidence: 'main.js buffers up to 1,199 presses, but ghost.js caps MAX_LENGTH at 1,200 chars. Because v4 encodes gap*2+dive in 5-bit varints (~2.03 chars/press), Node verification proved encodeReplay() returns "" after ~590 inputs. share() still prints "Race link copied!" and updateRoute() saves token: null over an existing route ghost.',
+      fix: 'Preserve previous ghost if new token is empty, notify player cleanly when a marathon run shares target-only, and add an RLE/delta v5 codec (Direction 03).'
+    },
+    {
+      cat: 'bug', sev: 'Medium · State Recovery', badge: 'gold',
+      title: 'Corrupted localStorage Permanently Disables Persistence Flag for Session',
+      ref: 'public/records.js:13-20',
+      evidence: 'try { Object.assign(profile, JSON.parse(localStorage.getItem(key))) } catch { persistent = false }. If stored JSON is malformed, persistent flips false permanently even when localStorage.setItem succeeds; save() never restores persistent = true on a successful write.',
+      fix: 'Separate JSON.parse recovery from storage write capability, and reset persistent = true inside save() upon successful setItem.'
+    },
+    {
+      cat: 'bug', sev: 'Medium · Mobile HUD', badge: 'gold',
+      title: '390px Portrait HUD Has Only 9-10 px Clearance Between Columns',
+      ref: 'public/style.css:148-156, 310-316 · public/index.html:53-73',
+      evidence: 'Measured in Chrome at 390x844 on fresh run: vitals.right=138, points.x=148 (10 px gap), points.right=268, ctrls.x=277 (9 px gap). Under 5-digit scores (21,381) or Wyrm HUD (width 154 px), horizontal clearance narrows to 5-6 px.',
+      fix: 'Use compact tabular numerals and stack distance/hearts cleanly on <=400px viewports so 5-digit scores never crowd the pause/mute square buttons.'
+    },
+    {
+      cat: 'ux', sev: 'High · Skill Wall', badge: 'cyan',
+      title: 'Invisible 28 px Gold Timing Window & Unsignaled 178 px Carry Horizon',
+      ref: 'public/run.js:76,93-96,181 · public/main.js:279-285 · tests/night.mjs',
+      evidence: 'Gold window is only 28 world px (~143-235 ms), yet Early/Late feedback is discarded outside Wyrm encounters. On 40 v4 seeds, Carry Chain peaks higher (34,035 vs 24,865) but averages lower (18,982 vs 20,159) because players cannot tell if the next bell after a chimney sits within 178 px.',
+      fix: 'Add Direction 01 diegetic contracting gold ring + 178 px carry-horizon indicator, and surface Direction 02 Bellcarillon cadence trainer.'
+    },
+    {
+      cat: 'ux', sev: 'Medium · A11y & Audio', badge: 'cyan',
+      title: 'Dark-Only Game Canvas, Binary Mute, and Unannounced Live Hints',
+      ref: 'public/style.css:8-10 · public/music.js:68-73 · public/index.html:76-77',
+      evidence: 'Unlike /privacy and /terms (which support light dark via legal.css:8-44), the game is dark-only, audio has no Music vs. SFX balance (only binary mute), and #hint lacks aria-live while in-canvas cues (stage.js:391-399) sit inside aria-hidden canvas.',
+      fix: 'Add optional Sunlit Alpine Morning theme, separate Music/SFX gain sliders, and polite aria-live announcements for key state transitions.'
+    },
+    {
+      cat: 'depth', sev: 'High · Daily UX', badge: 'mint',
+      title: 'Low Daily Gift Line Fork Remains Opaque on First Miss',
+      ref: 'public/course.js:69-76 · public/main.js:442-477 · PLAYTEST.md',
+      evidence: 'PLAYTEST.md notes it is still untested whether a player who misses a low gift (y-16) realizes they must skip the preceding bell. The scorecard currently prints a single text line ("Stay low for the gift at 148 m") beside 9 static icons.',
+      fix: 'Embed Direction 05 interactive High vs. Low mini-trajectory preview on the Daily scorecard so players immediately see the bell-skip line.'
+    },
+    {
+      cat: 'depth', sev: 'High · Retention', badge: 'mint',
+      title: 'Finite 12-House Village & Small 11-Phrase Pattern Pool',
+      ref: 'public/village.js:3-16 · public/delivery.js:4-18 · PLAYTEST.md',
+      evidence: 'Once all 12 houses are lit and the stardust trail unlocks, players have no post-run split breakdown, no wide-gap/express practice drills, and no way to compose or share custom courses despite the deterministic seeded engine.',
+      fix: 'Elevate the Village modal into Direction 04 Living Snowglobe Diorama, add Direction 03 Ghost Split Cartography, and unlock Direction 06 Shareable Phrase Composer.'
+    }
+  ];
+
+  function renderAudit(cat = 'all') {
+    const list = $('audit-list');
+    const items = cat === 'all' ? AUDIT_FINDINGS : AUDIT_FINDINGS.filter(f => f.cat === cat);
+    list.innerHTML = items.map((f, idx) => `
+      <article class="audit-item">
+        <div class="audit-head">
+          <h4 class="audit-title">${String(idx + 1).padStart(2, '0')}. ${f.title}</h4>
+          <span class="pill ${f.badge}">${f.sev}</span>
+        </div>
+        <div><code class="code-ref">${f.ref}</code></div>
+        <p style="margin:0;font-size:13px;color:var(--ink-2);"><strong style="color:var(--ink);">Measured:</strong> ${f.evidence}</p>
+        <p style="margin:0;font-size:13px;color:var(--ink-2);"><strong style="color:var(--mint);">Fix / Direction:</strong> ${f.fix}</p>
+      </article>
+    `).join('');
+  }
+
+  document.querySelectorAll('.audit-f').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.audit-f').forEach(x => x.classList.toggle('active', x === b));
+      renderAudit(b.dataset.cat);
+    });
+  });
+  renderAudit('all');
+
+  window._redrawStaticPanels = () => {
+    d3Draw();
+    d4Render();
+    d5Draw(0);
+    d6Draw(0);
+  };
+
+  // ==================== MASTER ANIMATION LOOP ====================
+  let prevTime = performance.now();
+  function mainLoop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
+    prevTime = now;
+
+    if (state.tab === 'dir1') {
+      d1Step(dt);
+      d1Draw();
+    } else if (state.tab === 'dir2') {
+      d2Step(dt);
+      d2Draw();
+    } else if (state.tab === 'dir3') {
+      d3.t += dt;
+      if (d3.playing) {
+        d3.meters += dt * 75;
+        if (d3.meters >= 720) { d3.meters = 720; d3.playing = false; $('d3-play').textContent = 'Play Scrub'; }
+        $('d3-slider').value = String(Math.round(d3.meters));
+      }
+      d3Draw();
+    } else if (state.tab === 'dir4') {
+      d4TickParticles(dt);
+    } else if (state.tab === 'dir5') {
+      d5Draw(dt);
+    } else if (state.tab === 'dir6') {
+      d6Draw(dt);
+    }
+    requestAnimationFrame(mainLoop);
+  }
+  // Initial static paints so every canvas is populated immediately
+  d1Draw(); d2Draw(); d3Draw(); d5Draw(0); d6Draw(0);
+  requestAnimationFrame(mainLoop);
+})();
+
+</script>
+</body>
+</html>
