@@ -11,12 +11,17 @@ export const profile = {
   routes:{}, farthest:0, chain:0, aurora:false
 }
 try {
-  Object.assign(profile, JSON.parse(localStorage.getItem(key)))
+  const stored = JSON.parse(localStorage.getItem(key))
+  if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
+    Object.assign(profile, stored)
+  }
 } catch { persistent = false }
 
 export function save() {
-  try { localStorage.setItem(key, JSON.stringify(profile)) }
-  catch { persistent = false }
+  try {
+    localStorage.setItem(key, JSON.stringify(profile))
+    persistent = true
+  } catch { persistent = false }
 }
 
 export const routeKey = (r) => r.version+'-'+r.mode+'-'+r.seed
@@ -54,16 +59,17 @@ export function updateRoute(r, ticks, completed) {
   if(completed && r.score>record.score) {
     record.score=r.score
     record.distance=r.meters
-    record.token=ticks.length ? encodeReplay(ticks, r.version) : null
+    const token=ticks.length ? encodeReplay(ticks, r.version) : ''
+    if(token) record.token=token
     record.finished=r.done==='finish'
     if(r.daily && r.version===1) profile.daily[r.seed]=r.score
     if(r.strict && !r.daily && r.score>=profile.cleanBest) {
       profile.cleanBest=r.score
-      profile.cleanRace={version:r.version,mode:r.mode,seed:r.seed}
+      if(record.token) profile.cleanRace={version:r.version,mode:r.mode,seed:r.seed}
     }
     if(!r.strict && !r.daily && r.score>=profile.best) {
       profile.best=r.score
-      profile.bestRoute={version:r.version,mode:r.mode,seed:r.seed}
+      if(record.token) profile.bestRoute={version:r.version,mode:r.mode,seed:r.seed}
     }
   }
   if(r.daily && r.version>=2) {
@@ -81,6 +87,30 @@ export function updateRoute(r, ticks, completed) {
     if(old) delete profile.routes[old]
     const recordings=routes.filter(id=>profile.routes[id]?.token && id!==k && id!==keep && id!==current)
     if(recordings.length>48) profile.routes[recordings[0]].token=null
+  }
+}
+
+export function shareDetails(origin, pathname, r, ticks) {
+  const url = new URL(pathname, origin)
+  url.searchParams.set('route', r.seed)
+  url.searchParams.set('beat', r.score)
+  url.searchParams.set('v', r.version)
+  const replay = ticks.length ? encodeReplay(ticks, r.version) : ''
+  if (replay) url.searchParams.set('ghost', replay)
+  const hasGhost = Boolean(replay)
+  return {
+    url: url.href,
+    hasGhost,
+    copiedText: hasGhost
+      ? 'Race link copied!'
+      : ticks.length
+        ? 'Score link copied (run too long for ghost replay)'
+        : 'Score link copied (no ghost replay)',
+    fallbackText: hasGhost
+      ? 'Copy this race link'
+      : ticks.length
+        ? 'Copy this score link (run too long for ghost replay)'
+        : 'Copy this score link (no ghost replay)',
   }
 }
 

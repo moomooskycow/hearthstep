@@ -1,11 +1,11 @@
-import {encodeReplay, ghostFor} from './ghost.js'
+import {ghostFor} from './ghost.js'
 import {Run, STEP, FINISH, districts, scarves} from './run.js'
 import {render, burst} from './stage.js'
 import {icon} from './pixel.js'
 import {drawFox} from './fox.js'
 import {quests,track,litCount,goal,paintHouse} from './village.js'
 import {audio} from './music.js'
-import { profile, persistent, prior, homeRace, save, results, updateRoute, lesson, deliveriesLeft, pointsShort, cozyResultCopy, scoreResultCopy, heartsMeta, motionLabel } from './records.js'
+import { profile, persistent, prior, homeRace, save, results, updateRoute, shareDetails, lesson, deliveriesLeft, pointsShort, cozyResultCopy, scoreResultCopy, heartsMeta, motionLabel } from './records.js'
 
 const $ = id => document.getElementById(id)
 const panel = $('panel')
@@ -480,7 +480,9 @@ function finish() {
     r.night && !r.delivered && r.missedStack
     ? (touch.matches?'Tap the Dive button':'Press ↓')+' at the green chimney near '+r.missedStack+'\u00a0m.'
     : lesson(r) || clue || (r.cozy || r.version===1?'':r.perfects+(r.perfects===1?' perfect dash.':' perfect dashes.')+' Can you land one more?')
-  const chase=r.ghost || high.route && presses.length>0
+  const shareInfo=r.cozy?null:shareDetails(location.origin,location.pathname,r,presses)
+  const savedGhost=Boolean(prior(r).token)
+  const chase=r.ghost || high.route && savedGhost
   const retry=r.cozy?'Play again':challengeRun?'Rematch':chase && !r.hideGhost?'Race my ghost':r.daily?'Retry daily':'Try again'
   const chain=r.maxChain ? '×'+r.maxChain+' chain' : 'No chain'
   modal(title,`
@@ -495,7 +497,7 @@ function finish() {
     ${!victory && clue?'<div class="clue">'+clue+'</div>':''}
     ${r.night && r.strict && r.encounters>r.charms?action('learn','Practice the Frost Wyrm'):''}
     ${action('retry',retry,'ruby')}
-    ${row(...(r.night&&!challengeRun?[action('new','New route')]:[]),...(r.cozy?[]:[action('share',r.night&&!challengeRun?'Copy link':'Copy race link')]),action('home','Home'))}
+    ${row(...(r.night&&!challengeRun?[action('new','New route')]:[]),...(r.cozy?[]:[action('share',shareInfo.hasGhost?(r.night&&!challengeRun?'Copy link':'Copy race link'):'Copy score link')]),action('home','Home'))}
     <div id="shared" role="status"></div>`,false)
   if(!r.cozy) audio.fx(victory?'finish':'loss')
   if(victory && !motion.matches && !profile.motion) {
@@ -511,22 +513,17 @@ function finish() {
 }
 
 async function share() {
-  const url=new URL(location.pathname, location.origin)
-  url.searchParams.set('route',run.seed)
-  url.searchParams.set('beat',run.score)
-  url.searchParams.set('v',run.version)
-  const replay=encodeReplay(presses,run.version)
-  if(replay) url.searchParams.set('ghost',replay)
+  const info=shareDetails(location.origin,location.pathname,run,presses)
   const output=$('shared')
   try {
-    await navigator.clipboard.writeText(url.href)
-    output.textContent='Race link copied!'
+    await navigator.clipboard.writeText(info.url)
+    output.textContent=info.copiedText
   } catch {
     const input=document.createElement('input')
     input.readOnly=true
-    input.value=url.href
+    input.value=info.url
     input.setAttribute('aria-label','Challenge link')
-    output.replaceChildren('Copy this race link',input)
+    output.replaceChildren(info.fallbackText,input)
     input.select()
   }
 }
@@ -598,7 +595,7 @@ panel.oncancel=e=>{ e.preventDefault(); dismiss() }
 function leap(dive=false) {
   resumeTime=0
   audio.start()
-  if(presses.length<=1198) presses.push(dive?{tick,dive:true}:tick)
+  if(presses.length<=4096) presses.push(dive?{tick,dive:true}:tick)
   if(dive) run.down()
   else run.press()
 }
