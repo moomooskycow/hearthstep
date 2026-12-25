@@ -21,7 +21,7 @@ body,main,#stage,#land,.sky,#land:after,#hud{
 body.running #land:after{opacity:1}
 canvas{image-rendering:pixelated}
 #stage{pointer-events:none}
-h1{position:absolute;top:10%;left:50%;transform:translateX(-50%);width:min(54vw,84vh);margin:0;pointer-events:none}
+h1{position:absolute;top:max(12.2%,calc(max(var(--edge),env(safe-area-inset-top)) + max(46px,2.65rem) + .6rem));left:50%;transform:translateX(-50%);width:min(54vw,82vh);margin:0;pointer-events:none}
 h1 img{width:100%;display:block;filter:drop-shadow(0 .2rem 0 #080a2988)}
 .bar,.actions,.row,.badge,.legend,.vitals,#lives,#loot{display:flex;align-items:center;justify-content:center;gap:.65rem}
 .bar{position:absolute;justify-content:space-between;inset:max(var(--edge),env(safe-area-inset-top)) max(var(--edge),env(safe-area-inset-right)) auto max(var(--edge),env(safe-area-inset-left))}
@@ -30,7 +30,7 @@ h1 img{width:100%;display:block;filter:drop-shadow(0 .2rem 0 #080a2988)}
 .home-footer{position:absolute;bottom:max(1.2%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.05rem;width:max-content;max-width:96vw;z-index:3}
 .legend{width:max-content;max-width:96vw;gap:.3em;line-height:1;font-size:1.12rem;color:#fffae1;filter:drop-shadow(0 2px #100b2c) drop-shadow(0 0 4px #120c20);text-shadow:1px 0 #16122c,-1px 0 #16122c,0 -1px #16122c;flex-wrap:wrap}
 .legal-links{display:inline-flex;align-items:center;gap:.35em;font-size:.96rem;color:#d6e7ff;background:#080f33c4;padding:0 .55em;border-radius:6px;line-height:1}
-.legal-links a{color:#f4f8ff;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px;padding:0 .38em;margin:-8px 0}
+.legal-links a{color:#f4f8ff;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 .48em;margin:-8px 0}
 .legal-links a:hover{color:var(--gold)}
 .gem{background:var(--gold);width:.3em;height:.3em;transform:rotate(45deg);margin:0 .5em}
 .key{font:inherit;font-size:.87em;border:2px solid #fbf6e5;box-shadow:0 2px #97a2c4;padding:.04em .36em .07em;border-radius:4px;background:#192248}
@@ -145,15 +145,16 @@ input{width:100%;font:inherit;text-align:center;padding:.3em;color:#fff;border:2
   .actions{top:43%;gap:1.25rem}
   .actions .row{gap:.34em}
   .actions .row button{font-size:1.15rem;padding-inline:.64em}
-  #hud .bar{grid-template-columns:auto minmax(0,1fr) auto;gap:.3rem}
-  #hud .vitals{font-size:1rem;padding:.38em .56em;gap:.18em}
-  #hud .vitals .hud-label{font-size:.9em}
-  #hud .vitals .hud-note{font-size:.88em}
-  #hud .points{font-size:1.68rem}
-  .score-line .hud-label{font-size:.92rem}
-  #loot{font-size:.96rem;gap:.3em}
-  #hud .bar .row{gap:.28rem;flex-direction:row}
-  #hud .hud-controls button.square{width:46px;height:46px;min-width:46px;min-height:46px}
+  #hud .bar{inset:max(var(--edge),env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) auto max(10px,env(safe-area-inset-left));grid-template-columns:auto minmax(0,1fr) auto;gap:.65rem}
+  #hud .vitals{font-size:.9rem;padding:.32em .46em;gap:.14em}
+  #hud .vitals .hud-label{font-size:.88em}
+  #hud .vitals .hud-note{font-size:.86em}
+  #hud .points{font-size:1.5rem}
+  .score-line{gap:.24rem}
+  .score-line .hud-label{font-size:.84rem}
+  #loot{font-size:.88rem;gap:.26em}
+  #hud .bar .row{gap:.22rem;flex-direction:row}
+  #hud .hud-controls button.square{width:44px;height:44px;min-width:44px;min-height:44px}
   #hint{font-size:1.12rem;bottom:20%;width:max-content;max-width:90%;white-space:normal;text-align:center}
   #banner{top:21%;font-size:1.05rem}
 }
@@ -166,17 +167,24 @@ input{width:100%;font:inherit;text-align:center;padding:.3em;color:#fff;border:2
 }
 @media(pointer:coarse){.key,.desktop-only{display:none}.tap{display:inline}}
 @media(max-height:570px) and (orientation:landscape){
-  :root{--s:clamp(10.8px,3.25vh,15px);--edge:2.5vh}
-  h1{width:82vh;top:7%}
-  .actions{top:40%;gap:.53rem}
-  #play{font-size:2.22rem}
-  button{min-height:36px}
-  button.square{min-width:36px}
-  .home-footer{bottom:1.5%}
-  .legal-links a{min-height:36px;margin:-4px 0}
-  .panel{font-size:1.36rem}
-  dialog{width:min(90vw,33rem)}
-  .panel p{margin:.48em auto}
+  :root{--s:clamp(10.8px,3.25vh,15px);--edge:2.2vh}
+  h1{width:min(54vw,72vh);top:calc(max(var(--edge),env(safe-area-inset-top)) + 44px + 10px)}
+  .actions{top:44%;gap:.48rem}
+  #play{font-size:2.05rem}
+  button{min-height:44px}
+  button.square{width:44px;height:44px;min-width:44px;min-height:44px}
+  .home-footer{bottom:max(2.6%,env(safe-area-inset-bottom))}
+  .legal-links a{min-width:44px;min-height:44px;margin:-4px 0}
+  .panel{font-size:1.24rem;padding:.9rem 1.15rem}
+  dialog,dialog:has(.guide){width:min(94vw,44rem)}
+  .panel p{margin:.36em auto}
+  .panel.guide{padding:.68rem 1.05rem .68rem;font-size:1.04rem}
+  .panel.guide h2{font-size:1.52rem;margin:0 0 .2em}
+  .panel.guide p{margin:.24em auto;line-height:1.12}
+  .panel.guide .lead{margin-bottom:.34em}
+  .panel.guide .help-actions{margin-top:.38rem;gap:.4rem}
+  .panel.guide .help-actions button{min-height:44px;padding:.3em .6em .36em}
+  .panel.guide button.ruby{margin-top:.36rem;min-height:44px;font-size:1.32rem}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .spark{position:absolute;top:-2rem;pointer-events:none;animation:celebrate 1.45s ease-in forwards}
@@ -214,13 +222,13 @@ input{width:100%;font:inherit;text-align:center;padding:.3em;color:#fff;border:2
 @media(max-height:600px) and (orientation:landscape){
   #combo{font-size:.92rem}
   #banner{top:20%}
-  .panel:has(.stat){padding:.85rem 1.1rem}
-  .panel:has(.stat) h2{font-size:1.56rem}
-  .panel:has(.stat) .stat{font-size:2.22rem}
-  .panel:has(.stat) .summary{margin:.3rem 0}
-  .panel .parcel-row{margin:.4rem 0}
-  .panel:has(.stat) .ruby,.panel:has(.stat) .row{margin-top:.34rem}
-  .panel:has(.stat) button{min-height:32px}
+  .panel:has(.stat){padding:.68rem 1.05rem}
+  .panel:has(.stat) h2{font-size:1.48rem}
+  .panel:has(.stat) .stat{font-size:2.05rem}
+  .panel:has(.stat) .summary{margin:.24rem 0;padding:.24em .12em}
+  .panel .parcel-row{margin:.32rem 0}
+  .panel:has(.stat) .ruby,.panel:has(.stat) .row{margin-top:.28rem}
+  .panel:has(.stat) button{min-height:44px;padding-block:.28em .34em}
   #colors{grid-template-columns:repeat(6,1fr)}
   #colors .aurora{grid-column:1/-1}
   #preview{width:4.4rem}
