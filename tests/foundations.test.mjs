@@ -214,3 +214,41 @@ test('standalone /privacy and /terms pages satisfy Misty Step contract and link 
   assert.match(legalCss, /prefers-color-scheme:\s*dark/)
   assert.match(legalCss, /focus-visible/)
 })
+
+test('interactive button states maintain >=4.5:1 contrast without brightness filters on button faces', () => {
+  const css = read('public/style.css')
+  assert.doesNotMatch(css, /button:focus-visible[^{]*\{[^}]*filter:\s*brightness/)
+  assert.doesNotMatch(css, /button(?::not\(:disabled\))?:hover\{[^}]*filter:\s*brightness/)
+
+  const hex = (h) => [0, 2, 4].map((i) => parseInt(h.slice(1 + i, 3 + i), 16))
+  const lum = (h) => hex(h)
+    .map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 })
+    .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0)
+  const ratio = (a, b) => {
+    const l1 = lum(a), l2 = lum(b)
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+  }
+
+  const stops = (re, label) => {
+    const m = css.match(re)
+    assert.ok(m, `Missing CSS rule for ${label}`)
+    return [...m[1].matchAll(/#[0-9a-f]{6}/gi)].map((x) => x[0])
+  }
+
+  const pairs = [
+    ['ruby rest', '#fff8df', stops(/\.ruby:after\{background:linear-gradient\(([^)]+)\)/, 'ruby:after')],
+    ['ruby focus-visible', '#fff9c4', stops(/\.ruby:after\{background:linear-gradient\(([^)]+)\)/, 'ruby:after')],
+    ['ruby hover', '#ffffff', stops(/button\.ruby:not\(:disabled\):hover:after\{background:linear-gradient\(([^)]+)\)/, 'ruby:hover:after')],
+    ['cozy-finish rest/focus', '#ffffff', stops(/\.panel button\.cozy-finish:after\{background:linear-gradient\(([^)]+)\)/, 'cozy-finish:after')],
+    ['cozy-finish hover', '#ffffff', stops(/\.panel button\.cozy-finish:not\(:disabled\):hover:after\{background:linear-gradient\(([^)]+)\)/, 'cozy-finish:hover:after')],
+    ['dive.ready rest/focus', '#ffffff', stops(/#dive\.ready:after\{background:linear-gradient\(([^)]+)\)/, 'dive.ready:after')],
+    ['dive.ready hover', '#ffffff', stops(/#dive\.ready:not\(:disabled\):hover:after\{background:linear-gradient\(([^)]+)\)/, 'dive.ready:hover:after')],
+  ]
+
+  for (const [label, fg, bgs] of pairs) {
+    assert.ok(bgs.length > 0, `No gradient stops found for ${label}`)
+    for (const bg of bgs) {
+      assert.ok(ratio(fg, bg) >= 4.5, `${label} contrast ${ratio(fg, bg).toFixed(2)}:1 (${fg} on ${bg}) below 4.5:1`)
+    }
+  }
+})
