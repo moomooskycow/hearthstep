@@ -1,0 +1,33 @@
+# Hearthstep
+
+> A Christmas rooftop platformer by Misty Step (https://hearthstep.mistystep.io). Gameplay, 120-tick deterministic simulation, ghost replays, scarves, and Village progress run entirely client-side in the browser with no accounts, cookies, or backend database.
+
+## HTTP & Discovery Endpoints
+
+All endpoints below are public, read-only (GET / HEAD), require no authentication, and return 405 Method Not Allowed with Allow: GET, HEAD for other methods.
+
+- GET /api/health — JSON health check (ok: true), service release/SHA metadata, and discovery links to /openapi.json and /llms.txt.
+- GET /version.json — Alias of /api/health returning the same JSON release payload.
+- GET /openapi.json — OpenAPI 3.1.0 specification describing all public endpoints, schemas, and headers.
+- GET /llms.txt — This plain-text agent discovery guide.
+
+### Quick Check
+
+```bash
+curl -sS https://hearthstep.mistystep.io/api/health
+curl -sS https://hearthstep.mistystep.io/openapi.json
+curl -sS https://hearthstep.mistystep.io/llms.txt
+```
+
+## Web Routes
+
+- GET / — Playable game (Play, Daily Run, Cozy, Scarves, Village, and How to play).
+- GET /privacy — Standalone Privacy Policy.
+- GET /terms — Standalone Terms of Service.
+
+## Shareable Challenge & Practice URLs
+
+Hearthstep encodes deterministic routes and compact ghost replays directly in query parameters on /:
+
+- /?practice=wyrm — Launches the Frost Wyrm gold-dash timing drill without modifying saved records.
+- /?route=<seed>&beat=<score>&v=<1|2|3|4>&ghost=<token> — Opens a shareable challenge route (route is a 6-character alphanumeric seed for Play or YYYY-MM-DD for Daily Run; beat is an optional target score; v selects the course rule version; ghost is an optional compact input replay token).

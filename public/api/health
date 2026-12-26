@@ -1,1 +1,1 @@
-{"ok":true,"service":"hearthstep","status":"ok","environment":"production","release":"v1.1.0","releaseVersion":"v1.1.0","version":"v1.1.0"}
+{"ok":true,"service":"hearthstep","status":"ok","environment":"production","release":"v1.1.0","sha":"v1.1.0","releaseVersion":"v1.1.0","version":"v1.1.0","links":{"openapi":"/openapi.json","llms":"/llms.txt"}}
