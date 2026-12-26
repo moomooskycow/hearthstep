@@ -13,7 +13,7 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     "html_handling": "drop-trailing-slash",
-    "run_worker_first": ["/api/health", "/version.json"]
+    "run_worker_first": ["/api/health", "/api/health/", "/version.json", "/openapi.json", "/llms.txt"]
   },
   "routes": [{ "pattern": "hearthstep.mistystep.io", "custom_domain": true }]
 }
