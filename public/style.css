@@ -221,7 +221,10 @@ input{width:100%;font:inherit;text-align:center;padding:.3em;color:#fff;border:2
 .parcel-row span:nth-child(3n+4){margin-left:.54rem}
 .parcel-row canvas{width:100%;display:block}
 .lost{filter:grayscale(1);opacity:.36}
-.saved{filter:hue-rotate(193deg)}
+.saved{filter:hue-rotate(225deg)}
+.gift-key{font-size:1rem;margin-top:.18em;color:#c0c8e5}
+.gift-key span:first-child{color:#ff929b}
+.gift-key span:last-child{color:#88dcff}
 #shared:not(:empty){margin-top:.6em;font-size:1rem}
 @media(max-aspect-ratio:1/1) {
   #combo{font-size:.92rem}

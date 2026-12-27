@@ -70,7 +70,7 @@ test('release metadata is consistent across release.json, static endpoints, disc
   assert.equal(spec.info.version, version.replace(/^v/, ''))
 
   const wrangler = JSON.parse(read('wrangler.jsonc'))
-  for (const route of ['/api/health', '/version.json', '/openapi.json', '/llms.txt']) {
+  for (const route of ['/api/health', '/api/health/', '/version.json', '/openapi.json', '/llms.txt']) {
     assert.ok(wrangler.assets.run_worker_first.includes(route), `wrangler run_worker_first missing ${route}`)
   }
 
@@ -115,6 +115,9 @@ test('stamp-release script and worker serve /api/health, /version.json, /openapi
     assert.deepEqual(spec.security, [])
     assert.deepEqual(Object.keys(spec.paths).sort(), ['/api/health', '/llms.txt', '/openapi.json', '/version.json'])
 
+    assert.ok(spec.paths['/api/health'].get.description.includes('/api/health/'))
+    assert.equal(spec.components.responses.HeadersOnly.content, undefined)
+
     // Validate every documented OpenAPI path against live Worker handlers
     for (const [path, pathItem] of Object.entries(spec.paths)) {
       const op = pathItem.get
@@ -142,6 +145,8 @@ test('stamp-release script and worker serve /api/health, /version.json, /openapi
         assertMatchesSchema(body, schema, spec, `GET ${path}`)
       }
 
+      assert.deepEqual(pathItem.head.security, [])
+      assert.equal(pathItem.head.responses['200'].$ref, '#/components/responses/HeadersOnly')
       const headRes = await worker.fetch(new Request(`https://hearthstep.mistystep.io${path}`, { method: 'HEAD' }), env)
       assert.equal(headRes.status, 200, `HEAD ${path} status`)
       assert.equal(await headRes.text(), '')
@@ -175,7 +180,7 @@ test('stamp-release script and worker serve /api/health, /version.json, /openapi
     assert.equal(llmsRes.headers.get('cache-control'), 'public, max-age=300')
     const llmsText = await llmsRes.text()
     assert.equal(llmsText, read('public/llms.txt'))
-    for (const route of ['/api/health', '/version.json', '/openapi.json', '/llms.txt', '/privacy', '/terms', '?practice=wyrm', '?route=']) {
+    for (const route of ['/api/health', '/api/health/', '/version.json', '/openapi.json', '/llms.txt', '/privacy', '/terms', '?practice=wyrm', '?route=']) {
       assert.ok(llmsText.includes(route), `/llms.txt missing reference to ${route}`)
     }
 
@@ -200,6 +205,8 @@ test('standalone /privacy and /terms pages satisfy Misty Step contract and link 
   assert.match(privacyHtml, /30 days/i)
   assert.match(privacyHtml, /Tennessee/)
   assert.match(privacyHtml, /localStorage/)
+  assert.match(privacyHtml, /hosting logs/i)
+  assert.match(privacyHtml, /Copy score link/)
   assert.match(privacyHtml, /color-scheme" content="light dark"/)
 
   const termsHtml = read('public/terms/index.html')

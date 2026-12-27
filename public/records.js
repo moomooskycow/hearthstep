@@ -1,6 +1,7 @@
 // Save only a single race per route. Never mix original challenge scores
 // with the new courses. Cosmetics and the lifetime high score survive both.
-import { encodeReplay } from './ghost.js'
+import { encodeReplay, validReplay } from './ghost.js'
+import { Run, FINISH, scarves } from './run.js'
 
 const key = 'hearthstep.v1'
 export let persistent = true
@@ -10,11 +11,52 @@ export const profile = {
   village:[], pin:-1, trail:true,
   routes:{}, farthest:0, chain:0, aurora:false
 }
-try {
-  const stored = JSON.parse(localStorage.getItem(key))
-  if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
-    Object.assign(profile, stored)
+const count = n => Number.isSafeInteger(n) && n>=0 ? n : 0
+const fields = obj => obj && typeof obj==='object' && !Array.isArray(obj) ? Object.entries(obj) : []
+export const routeKey = r => r.version+'-'+r.mode+'-'+r.seed
+
+// A valid JSON save may still contain damaged fields. Recover independent
+// rewards and records even if a different part of the save is unreadable.
+function restore(stored) {
+  for(const [key,value] of fields(stored)) {
+    if(!Object.hasOwn(profile,key)) continue
+    if(typeof profile[key]==='number') profile[key]=count(value)
+    if(typeof profile[key]==='boolean' && typeof value==='boolean') profile[key]=value
   }
+  if(profile.scarf>scarves.length) profile.scarf=0
+  profile.pin=Number.isInteger(stored?.pin) && stored.pin>=0 && stored.pin<12 ? stored.pin : -1
+  if(Array.isArray(stored?.village)) profile.village=stored.village.slice(0,12).map(count)
+  for(const [day,score] of fields(stored?.daily)) {
+    if(/^\d{4}-\d{2}-\d{2}$/.test(day)) profile.daily[day]=count(score)
+  }
+  for(const [key,record] of fields(stored?.routes)) {
+    const match=/^([1-4])-(play|daily)-(.+)$/.exec(key)
+    if(!match || !record || typeof record!=='object') continue
+    const [,v,mode,seed]=match
+    if(mode==='play' ? !/^[a-z0-9]{6}$/i.test(seed) : !/^\d{4}-\d{2}-\d{2}$/.test(seed)) continue
+    const version=Number(v)
+    const token=validReplay(record.token,version) ? record.token : null
+    const score=count(record.score)
+    profile.routes[key]={
+      score, distance:count(record.distance), finished:record.finished===true,
+      gifts:Array.isArray(record.gifts) ? record.gifts.slice(0,9).map(g=>g===true) : [],
+      token, replayScore:token ? count(record.replayScore) || score : 0
+    }
+    if(token && mode==='play') considerRace({version,mode,seed})
+  }
+}
+
+function considerRace({version,mode,seed}) {
+  const field=version===4?'cleanRace':'bestRoute'
+  const best=profile[field]
+  const race={version,mode,seed}
+  if(!best || profile.routes[routeKey(race)].replayScore>profile.routes[routeKey(best)].replayScore) {
+    profile[field]=race
+  }
+}
+
+try {
+  restore(JSON.parse(localStorage.getItem(key)))
 } catch { persistent = false }
 
 export function save() {
@@ -24,11 +66,9 @@ export function save() {
   } catch { persistent = false }
 }
 
-export const routeKey = (r) => r.version+'-'+r.mode+'-'+r.seed
-
 export function prior(r) {
   const record=profile.routes[routeKey(r)]
-  const oldScore=r.version===1 && r.daily ? profile.daily[r.seed] : 0
+  const oldScore=r.version===1 && r.mode==='daily' ? profile.daily[r.seed] : 0
   const base=record || { score:oldScore||0, distance:0, gifts:[], token:null }
   if(r.mode!=='daily' || r.version===1) return base
   // The daily gift layout is unchanged. Share finds, but never scores,
@@ -43,12 +83,12 @@ export function prior(r) {
 export function homeRace(day) {
   const current=profile.cleanRace
   if(current && profile.routes[routeKey(current)]?.token) return current
-  const today={mode:'daily',seed:day,version:4}
-  if(profile.routes[routeKey(today)]?.token) return today
   const best = profile.bestRoute
   if (best && profile.routes[routeKey(best)]?.token) return best
-  const daily = {mode:'daily', seed:day, version:2}
-  if (profile.routes[routeKey(daily)]?.token) return daily
+  for(const version of [4,2,1]) {
+    const daily={mode:'daily',seed:day,version}
+    if(profile.routes[routeKey(daily)]?.token) return daily
+  }
   return null
 }
 
@@ -56,27 +96,29 @@ export function updateRoute(r, ticks, completed) {
   if(r.cozy || r.practice) return
   const k=routeKey(r)
   const record=prior(r)
+  // The highest score may be too long to replay. Keep the best encodable
+  // run independently, including when it comes after a higher score.
+  if(completed && ticks.length && (!record.token || r.score>record.replayScore)) {
+    const token=encodeReplay(ticks,r.version)
+    if(token) {
+      record.token=token
+      record.replayScore=r.score
+    }
+  }
   if(completed && r.score>record.score) {
     record.score=r.score
     record.distance=r.meters
-    const token=ticks.length ? encodeReplay(ticks, r.version) : ''
-    if(token) record.token=token
     record.finished=r.done==='finish'
     if(r.daily && r.version===1) profile.daily[r.seed]=r.score
-    if(r.strict && !r.daily && r.score>=profile.cleanBest) {
-      profile.cleanBest=r.score
-      if(record.token) profile.cleanRace={version:r.version,mode:r.mode,seed:r.seed}
-    }
-    if(!r.strict && !r.daily && r.score>=profile.best) {
-      profile.best=r.score
-      if(record.token) profile.bestRoute={version:r.version,mode:r.mode,seed:r.seed}
-    }
+    if(!r.daily && r.strict) profile.cleanBest=Math.max(profile.cleanBest,r.score)
+    if(!r.daily && !r.strict) profile.best=Math.max(profile.best,r.score)
   }
   if(r.daily && r.version>=2) {
     record.gifts=r.banked.slice()
     if(record.gifts.filter(Boolean).length===9) profile.aurora=true
   }
   profile.routes[k]=record
+  if(!r.daily && record.token) considerRace(r)
   // Keep daily finds and records. Bound storage for potentially long replays
   // and one-off endless courses.
   const routes=Object.keys(profile.routes)
@@ -85,7 +127,8 @@ export function updateRoute(r, ticks, completed) {
     const current=profile.cleanRace && routeKey(profile.cleanRace)
     const old=routes.find(id=>id!==k && id!==keep && id!==current && id.includes('-play-'))
     if(old) delete profile.routes[old]
-    const recordings=routes.filter(id=>profile.routes[id]?.token && id!==k && id!==keep && id!==current)
+    const today='-daily-'+new Date().toISOString().slice(0,10)
+    const recordings=routes.filter(id=>profile.routes[id]?.token && !id.endsWith(today) && id!==k && id!==keep && id!==current)
     if(recordings.length>48) profile.routes[recordings[0]].token=null
   }
 }
@@ -128,6 +171,20 @@ export function results(r,ticks) {
   }
   save()
   return highs
+}
+
+export function giftClue(r) {
+  if(!r.daily || r.version===1) return ''
+  let index=0
+  while(r.banked[index]) index++
+  if(index>=9) return ''
+  // The run can end before the missing gift has even been generated.
+  // Read its position from a separate copy of the same day's course.
+  const layout=new Run(r.seed,'daily',undefined,r.version)
+  layout.x=FINISH
+  layout.generate()
+  const gift=layout.items.find(i=>i.type==='gift' && i.index===index)
+  return (gift.low?'Stay low':'Follow the bells')+' for the gift at '+Math.round(gift.x/10)+'\u00a0m.'
 }
 
 export function lesson(r) {

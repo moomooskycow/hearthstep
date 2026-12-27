@@ -34,10 +34,26 @@
   ],
   "paths": {
     "/api/health": {
+      "head": {
+        "operationId": "headHealth",
+        "summary": "Get response headers without a body",
+        "tags": [
+          "Health"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/HeadersOnly"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
       "get": {
         "operationId": "getHealth",
         "summary": "Get service health and release metadata",
-        "description": "Returns HTTP 200 JSON with service status, deployed commit SHA and release version, and links to /openapi.json and /llms.txt.",
+        "description": "GET and HEAD are also available at /api/health/. GET returns HTTP 200 JSON with service status, deployed commit SHA and release version, and links to /openapi.json and /llms.txt.",
         "tags": [
           "Health"
         ],
@@ -82,6 +98,22 @@
       }
     },
     "/version.json": {
+      "head": {
+        "operationId": "headVersion",
+        "summary": "Get response headers without a body",
+        "tags": [
+          "Health"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/HeadersOnly"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
       "get": {
         "operationId": "getVersion",
         "summary": "Get release version metadata",
@@ -130,6 +162,22 @@
       }
     },
     "/openapi.json": {
+      "head": {
+        "operationId": "headOpenApiSpec",
+        "summary": "Get response headers without a body",
+        "tags": [
+          "Discovery"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/HeadersOnly"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
       "get": {
         "operationId": "getOpenApiSpec",
         "summary": "Get OpenAPI 3.1.0 specification",
@@ -178,6 +226,22 @@
       }
     },
     "/llms.txt": {
+      "head": {
+        "operationId": "headLlmsTxt",
+        "summary": "Get response headers without a body",
+        "tags": [
+          "Discovery"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/HeadersOnly"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      },
       "get": {
         "operationId": "getLlmsTxt",
         "summary": "Get plain-text agent discovery guide",
@@ -337,6 +401,31 @@
       }
     },
     "responses": {
+      "HeadersOnly": {
+        "description": "Same headers as GET, without a response body.",
+        "headers": {
+          "Cache-Control": {
+            "description": "Caching policy for the response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          "X-Content-Type-Options": {
+            "description": "Prevents MIME-type sniffing.",
+            "schema": {
+              "type": "string",
+              "const": "nosniff"
+            }
+          },
+          "Referrer-Policy": {
+            "description": "Controls referrer leakage.",
+            "schema": {
+              "type": "string",
+              "const": "no-referrer"
+            }
+          }
+        }
+      },
       "MethodNotAllowed": {
         "description": "Only GET and HEAD methods are supported on this endpoint.",
         "headers": {
