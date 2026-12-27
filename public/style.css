@@ -117,7 +117,7 @@ dialog::backdrop{background:#03082ba8}
 .panel.guide .lead{margin-bottom:.55em;color:#f3f8ff}
 .panel.guide .line b{color:#ffdf78}
 .panel.guide .help-actions{margin-top:.55rem;gap:.45rem;flex-wrap:wrap}
-.panel.guide .help-actions button{font-size:1.04rem;min-height:44px;padding:.38em .65em .46em}
+.panel.guide .help-actions button{font-size:1.04rem;min-width:max-content;min-height:44px;padding:.38em .65em .46em}
 .panel.guide button.ruby{margin-top:.5rem;font-size:1.42rem}
 .pause-meta{margin:.35rem 0 .65rem}
 .pause-tip{font-size:1.02rem;color:#c7e5ff}
