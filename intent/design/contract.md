@@ -29,3 +29,11 @@ Show the delivery bonus beside an eligible chain. Make the changing action label
 Show a short falling arc below a missed edge and the result at the actual miss distance. No snap forward. Explain that a fall ends the run. Put cyan chevrons on wide takeoffs and repeat their meaning at the first approach. Use district names and clear distances to foreshadow the next test. Distinguish classic races and Cozy at entry.
 
 For the Frost Wyrm, show empty and filled bell marks beside a shrinking distance gauge. Telegraph the gold window at the bell, give immediate hit or miss feedback and send a gold spark from the dash to the creature. Keep the instruction visible when a chimney enters range. Show a clear win or loss. Offer a focused repeatable drill using the same controls.
+
+## References and replaceable choices
+
+Open the [original card](../../public/art/card.png), [title](../../public/art/title.webp) and [midnight skyline](../../public/art/midnight.webp) together. In Overmind, compare the desktop home frame (`overmind look thing-06hb3994kas1tts7`) and the phone drill (`overmind look thing-06hb39dea9cfi8o6`) for composition. Both predate the button contrast repair. Keep the current darker reds and visible focus.
+
+For dialog hierarchy, open Marmalade favorite [Linear](https://linear.app) with `overmind look ref-linear`. Notice how the one bright action remains obvious beside a row of quiet choices. On the scorecard that action is Retry. Keep Hearthstep's own silhouettes, Jersey 10 lettering, gold (#ffda69), ink (#0c0d28) and night sky (#06103b). The standalone reading pages follow the OS theme.
+
+The art, type and palette can change together here. Controls, rewards, timing, accessible names and saved races belong to the promises one level up.

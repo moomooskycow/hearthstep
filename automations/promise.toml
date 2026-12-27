@@ -1,0 +1,5 @@
+id = "promise"
+trigger = "promise"
+action = "Compare the supplied revisions on master. Trace changed Hearthstep IDs through their walks and affected routes, controls, saves and replay versions. Reconcile the game to the changed promises, joining any existing repair. Leave a working behavior alone."
+fence = "Keep intent, walks, tests, old links and earned progress intact. Use isolated synthetic browser profiles. No production writes."
+proof = "Tie each changed ID to both revisions and a fresh independent replay or evidence it already holds. Compare capabilities before and after and identify anything untried."
