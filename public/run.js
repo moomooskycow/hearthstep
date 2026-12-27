@@ -2,6 +2,7 @@ import { composeNight, descend, chimney, specialMove, updateNight } from './deli
 import { compose } from './course.js'
 
 // Simulation uses seconds and world pixels. Zero is the first roof's snow line.
+export const FIRST_ROOF = Object.freeze({ x: -300, end: 240, y: 0, id: 0 })
 export const STEP = 1 / 120
 export const LEG = 2400
 export const FINISH = LEG * 3
@@ -50,7 +51,7 @@ export class Run {
     this.coyote = this.buffer = this.shield = this.rush = 0
     this.hearts = 3
     this.stars = this.bells = this.chain = this.maxChain = this.bonus = 0
-    this.floor = { x: -300, end: 240, y: 0, id: 0 }
+    this.floor = FIRST_ROOF
     this.roofs = [this.floor]
     this.items = version===1 ? [45, 68, 91].map(x => ({type:'star',x,y:-17}))
       : [{type:'star',x:61,y:-47}, {type:'star',x:88,y:-65}, {type:'star',x:116,y:-48}]

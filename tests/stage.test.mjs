@@ -3,10 +3,11 @@ import assert from 'node:assert/strict'
 import {Run} from '../public/run.js'
 
 test('scrolling reuses roof art until delivery, resize or canvas restoration', async t => {
-  const draws=[]
+  const draws=[], created=[]
   const gradient=()=>({addColorStop(){}})
   function canvas() {
     const image=new EventTarget()
+    created.push(image)
     const ctx={
       canvas:image, save(){}, restore(){}, translate(){}, clearRect(){}, fillRect(){},
       createRadialGradient:gradient, createLinearGradient:gradient,
@@ -25,7 +26,14 @@ test('scrolling reuses roof art until delivery, resize or canvas restoration', a
     delete globalThis.document
   })
 
-  const {render}=await import('../public/stage.js')
+  const {render,prepareFirstRoof}=await import('../public/stage.js')
+  prepareFirstRoof(ratio)
+  const prepared=created.at(-1)
+  for(const mode of ['cozy','daily']) {
+    draws.length=0
+    render(new Run('winter',mode,undefined,4),'#f23d43',0,0,false,ratio)
+    assert.ok(draws.some(({tile})=>tile===prepared))
+  }
   const run=new Run('winter','cozy',undefined,4)
   const house=run.roofs.find(p=>p.stack)
   run.x=house.x

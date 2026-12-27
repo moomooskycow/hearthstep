@@ -1,7 +1,7 @@
 import {chimneyArt, wreath, sleigh, wyrm} from './winter.js'
 import { drawFox } from './fox.js'
 import { stamp } from './pixel.js'
-import { LEG, FINISH } from './run.js'
+import { LEG, FINISH, FIRST_ROOF } from './run.js'
 
 const canvas = document.querySelector('#stage')
 const c = canvas.getContext('2d')
@@ -77,20 +77,25 @@ function lights(box,glow,x,y,length) {
 // change when a parcel lands. The white twinkles still animate every frame.
 const rooftops=new WeakMap()
 const homeRoof={id:0}
-function roof(p,x,y,width=p.end-p.x) {
+function roofArt(p,width,depth) {
   const awake=p.stack?!!p.lit:undefined
-  x=round(x)
   let tile=rooftops.get(p)
-  if(!tile || tile.awake!==awake || tile.image.width!==width+8 || tile.image.height!==h-y+1) {
+  if(!tile || tile.awake!==awake || tile.image.width!==width+8 || tile.image.height!==depth+1) {
     const image=document.createElement('canvas')
     // Include the four pixels of snow overhang and its top outline.
     image.width=width+8
-    image.height=h-y+1
+    image.height=depth+1
     const flashes=paintRoof(image.getContext('2d'),width,p,awake)
     image.addEventListener('contextrestored',()=>rooftops.delete(p))
     tile={image,awake,flashes}
     rooftops.set(p,tile)
   }
+  return tile
+}
+
+function roof(p,x,y,width=p.end-p.x) {
+  const tile=roofArt(p,width,h-y)
+  x=round(x)
   c.drawImage(tile.image,x-4,y-1)
   for(const bulb of tile.flashes) {
     if(Math.sin(time*3+bulb.phase)>.72) box(x-4+bulb.x,y-1+bulb.y,1,2,'white')
@@ -472,15 +477,22 @@ export function burst(name,x,y,n) {
   }
 }
 
+const gameHeight=ratio=>round(Math.max(300,292/ratio))
+const ground=(height,ratio)=>round(height*(ratio<.9?.69:.735))
+export function prepareFirstRoof(ratio) {
+  const height=gameHeight(ratio)
+  roofArt(FIRST_ROOF,FIRST_ROOF.end-FIRST_ROOF.x,height-ground(height,ratio))
+}
+
 export function render(r,scarf,t,dt,reduced,ratio) {
   time=t
-  const height = round(Math.max(r ? 300 : 236, (r ? 292 : 216)/ratio))
+  const height = r ? gameHeight(ratio) : round(Math.max(236,216/ratio))
   const width = round(height*ratio)
   if(width!==w || height!==h || menu!==!r){
     w=canvas.width=width
     h=canvas.height=height
     c.imageSmoothingEnabled=false
-    base=round(h*(ratio<.9?.69:.735))
+    base=ground(h,ratio)
     menu=!r
     particles=[]
   }
