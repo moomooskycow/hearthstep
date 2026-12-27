@@ -77,3 +77,21 @@ The strongest score and the fullest gift bag came from different decisions. On t
 ## What still wears thin
 
 Some steady rhythms still work well, especially 650 ms. The first scarf remains easy to earn. Three districts and a small set of rooftop patterns are strongest in short sessions. There is no human playtest or return-rate data here. The next useful observation would be whether someone who misses a low gift can work out how to get it on the next try without an explanation.
+
+## Live Feel on 27 December 2026
+
+[Release #7](https://github.com/moomooskycow/hearthstep/pull/7) merged `f59c96e` as `07b6063`. Both [health](https://hearthstep.mistystep.io/api/health) and [version](https://hearthstep.mistystep.io/version.json) reported that merge during the check. The live homepage and its 19 assets matched the release build byte for byte.
+
+Five Chrome 151 probes on [the public game](https://hearthstep.mistystep.io/) passed. Each used a fresh profile, a cold visit, a warm visit and five seconds of observation after the click. Times are in milliseconds. Feedback measures the first visible state change detected in the page. The frame column records when Chrome next ran the animation callback.
+
+| Control | Cold first byte | Warm first byte | Feedback | Frame |
+| --- | ---: | ---: | ---: | ---: |
+| Play | 52 | 18 | 72.6 | 84 |
+| Daily Run | 55 | 19 | 58.6 | 173 |
+| Cozy | 61 | 36 | 72.4 | 80 |
+| Play repeat | 47 | 21 | 73.5 | 84 |
+| Daily Run repeat | 45 | 52 | 60.4 | 69 |
+
+The first Daily Run frame triggered the only warning. All 12 scripts started before the first script response. All 19 assets had one-year immutable caching and returned 304 on conditional requests. Chrome made zero warm asset requests. No click reloaded the page or moved the scroll position. Separate desktop and emulated touch sessions covered Pause, Retry, Home, Wyrm practice and all three published races. Physical phones were outside this check.
+
+To repeat, compare the deployed SHA with the merged revision before and after each run. From Supercortex on Node 24, run `node scripts/live-feel-probe.mjs https://hearthstep.mistystep.io/ --selector '#play'`. Use `[data-do=daily]` and `[data-do=cozy]` for the other controls.
