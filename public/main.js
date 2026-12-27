@@ -1,6 +1,6 @@
 import {ghostFor} from './ghost.js'
 import {Run, STEP, FINISH, districts, scarves} from './run.js'
-import {render, burst} from './stage.js'
+import {render, burst, prepareFirstRoof} from './stage.js'
 import {icon} from './pixel.js'
 import {drawFox} from './fox.js'
 import {quests,track,litCount,goal,paintHouse} from './village.js'
@@ -663,7 +663,12 @@ motion.addEventListener('change',()=>{
   if(panel.open && panel.querySelector('[data-do=motion]')) help()
   requestPaint()
 })
-window.addEventListener('resize',requestPaint)
+// Reading the viewport after HUD writes can force layout on every frame.
+let ratio=innerWidth/innerHeight
+window.addEventListener('resize',()=>{
+  ratio=innerWidth/innerHeight
+  requestPaint()
+})
 $('stage').addEventListener('contextrestored',requestPaint)
 
 // The scene freezes behind Pause and results. Wake it for a view change,
@@ -697,7 +702,7 @@ function frame(now) {
       if(run.done) finish()
     }
   }
-  render(run,dye(),time,frameTime,motion.matches||profile.motion)
+  render(run,dye(),time,frameTime,motion.matches||profile.motion,ratio)
   paintPending=false
   if(state==='home'||state==='running') requestPaint()
 }
@@ -705,6 +710,11 @@ icons()
 soundControls()
 if(profile.muted) audio.mute(true)
 setView('home')
+// Every route starts on the same roof. If the player taps immediately
+// or the browser lacks idle callbacks, render builds it on demand.
+window.requestIdleCallback?.(()=>{
+  if(state==='home') prepareFirstRoof(ratio)
+})
 if(query.get('practice')==='wyrm') {
   wyrmIntro()
   history.replaceState(null,'',location.pathname)

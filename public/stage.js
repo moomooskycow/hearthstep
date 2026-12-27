@@ -1,7 +1,7 @@
 import {chimneyArt, wreath, sleigh, wyrm} from './winter.js'
 import { drawFox } from './fox.js'
 import { stamp } from './pixel.js'
-import { LEG, FINISH } from './run.js'
+import { LEG, FINISH, FIRST_ROOF } from './run.js'
 
 const canvas = document.querySelector('#stage')
 const c = canvas.getContext('2d')
@@ -15,17 +15,21 @@ const flakes = Array.from({ length: 180 }, () => [Math.random(), Math.random(), 
 const noise = n => Math.abs(Math.sin(n * 49.279 + 1.41) * 5732) % 1
 const mod = (n, d) => (n % d + d) % d
 
-function box(x,y,width,height,color) {
-  c.fillStyle = color
-  c.fillRect(round(x), round(y), round(width), round(height))
-}
+function brush(c) {
+  function box(x,y,width,height,color) {
+    c.fillStyle = color
+    c.fillRect(round(x), round(y), round(width), round(height))
+  }
 
-function glow(x,y,r,color) {
-  const g = c.createRadialGradient(x,y,0,x,y,r)
-  g.addColorStop(0, color)
-  g.addColorStop(1, 'transparent')
-  box(x-r,y-r,r*2,r*2,g)
+  function glow(x,y,r,color) {
+    const g = c.createRadialGradient(x,y,0,x,y,r)
+    g.addColorStop(0, color)
+    g.addColorStop(1, 'transparent')
+    box(x-r,y-r,r*2,r*2,g)
+  }
+  return {box,glow}
 }
+const {box,glow}=brush(c)
 
 function sparkle(x,y,n,color) {
   box(x-n,y,2*n+1,1,color)
@@ -33,7 +37,7 @@ function sparkle(x,y,n,color) {
   if(n>2) box(x-1,y-1,3,3,'#fff')
 }
 
-function snow(x,y,length) {
+function snow(box,x,y,length) {
   box(x-2,y-1,length+4,10,ink)
   box(x-4,y+2,length+8,6,ink)
   box(x-2,y,length+4,7,'#879fe2')
@@ -52,7 +56,8 @@ function snow(x,y,length) {
   }
 }
 
-function lights(x,y,length) {
+function lights(box,glow,x,y,length) {
+  const bulbsToFlash=[]
   for(let j=0; j<length; j+=2) {
     const drop = 6*Math.sin(j%60/60*Math.PI)
     box(x+j,y+drop,2,1,ink)
@@ -62,21 +67,50 @@ function lights(x,y,length) {
       glow(x+j,y+drop+4,7,color+'a8')
       box(x+j-1,y+drop+2,3,3,color)
       box(x+j,y+drop+3,1,1,'#fff')
-      if(Math.sin(time*3+j)>.72) box(x+j,y+drop+2,1,2,'white')
+      bulbsToFlash.push({x:x+j,y:round(y+drop+2),phase:j})
     }
+  }
+  return bulbsToFlash
+}
+
+// Keep the static pixels only as long as the run keeps this roof. Windows
+// change when a parcel lands. The white twinkles still animate every frame.
+const rooftops=new WeakMap()
+const homeRoof={id:0}
+function roofArt(p,width,depth) {
+  const awake=p.stack?!!p.lit:undefined
+  let tile=rooftops.get(p)
+  if(!tile || tile.awake!==awake || tile.image.width!==width+8 || tile.image.height!==depth+1) {
+    const image=document.createElement('canvas')
+    // Include the four pixels of snow overhang and its top outline.
+    image.width=width+8
+    image.height=depth+1
+    const flashes=paintRoof(image.getContext('2d'),width,p,awake)
+    image.addEventListener('contextrestored',()=>rooftops.delete(p))
+    tile={image,awake,flashes}
+    rooftops.set(p,tile)
+  }
+  return tile
+}
+
+function roof(p,x,y,width=p.end-p.x) {
+  const tile=roofArt(p,width,h-y)
+  x=round(x)
+  c.drawImage(tile.image,x-4,y-1)
+  for(const bulb of tile.flashes) {
+    if(Math.sin(time*3+bulb.phase)>.72) box(x-4+bulb.x,y-1+bulb.y,1,2,'white')
   }
 }
 
-function roof(x,y,width,id,district=0,awake) {
-  x=round(x)
-  const start = Math.max(0, Math.floor(-x/16)*16-16)
-  const end = Math.min(width, w-x+22)
+function paintRoof(c,width,{id,district},awake) {
+  const {box,glow}=brush(c)
+  const x=4, y=1, h=c.canvas.height
   const tint = district===1?'#0f4846':district===2?'#514180':tiles[id%tiles.length]
   box(x,y+5,width,h-y,ink)
   box(x+3,y+9,width-6,h-y,tint)
   for(let k=0; k<7; k++) {
     const offset = (k%2)*8
-    for(let j=start+offset+2; j<end-10; j+=16) {
+    for(let j=offset+2; j<width-10; j+=16) {
       const a = x+j, b = y+8+k*7
       box(a,b,15,6,'#060c2866')
       box(a+1,b,13,4,'#f9797a29')
@@ -102,7 +136,6 @@ function roof(x,y,width,id,district=0,awake) {
     const columns=Math.max(1,Math.floor(width/48))
     for(let col=0;col<columns;col++) {
       const ax=round(x+(col+.5)*width/columns)
-      if(ax<-24 || ax>w+24) continue
       const lit=awake ?? noise(id*73+floor*21+col)>.25
       const side=round(ax-width/columns/2)
       box(side,top-3,5,46,ink)
@@ -134,8 +167,8 @@ function roof(x,y,width,id,district=0,awake) {
     shade.addColorStop(1,'#070e2df2')
     box(x,y+74,width,h,shade)
   }
-  snow(x,y,width)
-  lights(x,y+11,width-3)
+  snow(box,x,y,width)
+  return lights(box,glow,x,y+11,width-3)
 }
 
 function parcel(x,y,size,tint,shade) {
@@ -176,7 +209,7 @@ function lantern(x,y) {
 function titleScene(scarf) {
   const y=round(h*.835)
   const fox=round(w*.265)
-  roof(-12,y,w+24,0)
+  roof(homeRoof,-12,y,w+24)
   lantern(round(w*.095),y)
   if(w>280) parcel(round(w*.77),y,19,'#14b890','#0a655f')
   parcel(round(w*.827),y,27,'#ee304a','#8e1540')
@@ -193,17 +226,27 @@ function titleScene(scarf) {
   }
 }
 
+// All the distant houses share a snow-capped gable.
+const gable=document.createElement('canvas')
+gable.width=53
+gable.height=27
+function paintGable() {
+  const {box}=brush(gable.getContext('2d'))
+  for(let j=0;j<24;j++) {
+    box(2+j,25-j,49-2*j,2+j,'#172557')
+    box(1+j,23-j,51-2*j,3,'#6076bc')
+  }
+}
+paintGable()
+gable.addEventListener('contextrestored',paintGable)
+
 function village(distance) {
   const scroll = distance*.39
   const size = 53
   for(let i=Math.floor(scroll/size)-1;i<(w+scroll)/size+1;i++){
     const r = noise(i), x = i*size-scroll, y = base+20+r*45
     box(x,y,size+1,h,'#13214b')
-    for(let j=0;j<24;j++){
-      const z = j
-      box(x+2+j,y-z,49-2*j,2+z,'#172557')
-      box(x+1+j,y-z-2,51-2*j,3,'#6076bc')
-    }
+    c.drawImage(gable,round(x),round(y)-25)
     for(let j=0;j<3;j++){
       const tint = noise(i*4+j)>.5?'#ffae63':'#303964'
       box(x+7+14*j,y+4,7,12,tint)
@@ -277,7 +320,7 @@ function race(r, scarf, reduced) {
   const stack=r.chimney
   for(const p of r.roofs) {
     if (p.end<camera-8 || p.x>camera+w+8) continue
-    roof(p.x-camera,base+p.y,p.end-p.x,p.id,p.district,p.stack?!!p.lit:undefined)
+    roof(p,p.x-camera,base+p.y)
     if(p.stack && !r.flight) chimneyArt(c,p.stack-camera,base+p.y,p,stack===p,time)
   }
   if(r.marker && r.marker-camera>0 && r.marker-camera<w) {
@@ -434,16 +477,22 @@ export function burst(name,x,y,n) {
   }
 }
 
-export function render(r,scarf,t,dt,reduced) {
+const gameHeight=ratio=>round(Math.max(300,292/ratio))
+const ground=(height,ratio)=>round(height*(ratio<.9?.69:.735))
+export function prepareFirstRoof(ratio) {
+  const height=gameHeight(ratio)
+  roofArt(FIRST_ROOF,FIRST_ROOF.end-FIRST_ROOF.x,height-ground(height,ratio))
+}
+
+export function render(r,scarf,t,dt,reduced,ratio) {
   time=t
-  const ratio=innerWidth/innerHeight
-  const height = round(Math.max(r ? 300 : 236, (r ? 292 : 216)/ratio))
+  const height = r ? gameHeight(ratio) : round(Math.max(236,216/ratio))
   const width = round(height*ratio)
   if(width!==w || height!==h || menu!==!r){
     w=canvas.width=width
     h=canvas.height=height
     c.imageSmoothingEnabled=false
-    base=round(h*(ratio<.9?.69:.735))
+    base=ground(h,ratio)
     menu=!r
     particles=[]
   }

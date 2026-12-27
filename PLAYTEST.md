@@ -95,3 +95,35 @@ Five Chrome 151 probes on [the public game](https://hearthstep.mistystep.io/) pa
 The first Daily Run frame triggered the only warning. All 12 scripts started before the first script response. All 19 assets had one-year immutable caching and returned 304 on conditional requests. Chrome made zero warm asset requests. No click reloaded the page or moved the scroll position. Separate desktop and emulated touch sessions covered Pause, Retry, Home, Wyrm practice and all three published races. Physical phones were outside this check.
 
 To repeat, compare the deployed SHA with the merged revision before and after each run. From Supercortex on Node 24, run `node scripts/live-feel-probe.mjs https://hearthstep.mistystep.io/ --selector '#play'`. Use `[data-do=daily]` and `[data-do=cozy]` for the other controls.
+
+### Frame pacing on 27 December 2026
+
+The live game at `07b6063` reproduced the stalls in headless Chrome 151. In five seconds of Cozy at 390×844 and 3× pixel density, Chrome reported 46 long animation frames starting after the click. That filter excluded the frame containing the click itself. All had zero blocking duration. The median game callback took 3.2 ms. With the same SwiftShader backend and no CPU slowdown, two local runs of the original game recorded 63 and 64 long animation frames. Two runs with the roof and viewport cache (`2331129`) recorded 19 and 24. These counts depend heavily on the software graphics backend and cannot predict phone performance.
+
+For a local comparison, use a fresh profile for each run, emulate touch at the same size, disable GPU acceleration and apply 4× CPU slowdown. Tap Cozy and let it run untouched for five seconds. Cozy keeps animating through a missed jump. Measure entry and exit of the game callback with `performance.now()` and separately count consecutive animation timestamps more than 50 ms apart. Alternate builds to check order effects.
+
+| Run | Game callbacks | Median time in callback | Gaps over 50 ms |
+| --- | ---: | ---: | ---: |
+| Original | 261 | 7.9 ms | 2 |
+| Cached roofs and viewport | 271 | 4.4 ms | 2 |
+| Cached roofs and viewport | 276 | 4.7 ms | 2 |
+| Original | 231 | 7.7 ms | 4 |
+
+Both updated runs still had a gap of at least 150 ms between the first two timestamps. In Play and Daily, opening the result dialog also forced layout at the end of the run. Keep that transition separate from continuous play when profiling. On physical Android Chrome and iPhone Safari, repeat the paired runs in both orders, record the device and refresh rate, and check a delivery and a paused rotation. Neither handset was available for this check.
+
+In a separate live versus local build check at 4× slowdown, the median callback fell from 7.4 to 4.9 ms with one gap over 50 ms in each run. At 6×, the median fell from 11.6 to 7.5 ms but gaps over 50 ms rose from four to seven. Each setting had one pair. The improvement in game work was more consistent than the change in frame spacing.
+
+### Following the first tap
+
+Including the frame that spanned the tap exposed another delay. With a fresh profile, creating the Web Audio context took 16–82 ms in four instrumented local starts at 4× and 6× slowdown. A trial that prepared sound on pointer-down introduced long frames during the press, so sound still starts on activation. The browser can now draw the common first roof during idle time on the home screen. Immediate starts and browsers without idle callbacks draw it on demand.
+
+The final comparison used the same five-second Cozy procedure on live `5802ac8` and the local asset build. Each row shows both runs in order, using the nearest rank for the median.
+
+| CPU slowdown | Build | Game callbacks | Median time in callback | Gaps over 50 ms |
+| --- | --- | ---: | ---: | ---: |
+| 4× | Live | 256, 263 | 8.3, 7.7 ms | 1, 2 |
+| 4× | Local | 292, 291 | 5.1, 5.0 ms | 1, 1 |
+| 6× | Live | 171, 178 | 12.7, 12.4 ms | 6, 4 |
+| 6× | Local | 250, 253 | 7.3, 7.3 ms | 2, 2 |
+
+Chrome reported one long animation frame in each run, spanning the initial tap. All gaps over 50 ms in the four local runs occurred during the first second. This small sample does not establish a consistent improvement in tap latency. Physical handset profiling remains unverified.
