@@ -45,6 +45,17 @@ export function openApiSpec() {
     },
   }
 
+  const head = (operationId: string, tag: string) => ({
+    operationId,
+    summary: 'Get response headers without a body',
+    tags: [tag],
+    security: [],
+    responses: {
+      '200': { $ref: '#/components/responses/HeadersOnly' },
+      '405': { $ref: '#/components/responses/MethodNotAllowed' },
+    },
+  })
+
   return {
     openapi: '3.1.0',
     info: {
@@ -82,11 +93,12 @@ export function openApiSpec() {
     ],
     paths: {
       '/api/health': {
+        head: head('headHealth', 'Health'),
         get: {
           operationId: 'getHealth',
           summary: 'Get service health and release metadata',
           description:
-            'Returns HTTP 200 JSON with service status, deployed commit SHA and release version, and links to /openapi.json and /llms.txt.',
+            'GET and HEAD are also available at /api/health/. GET returns HTTP 200 JSON with service status, deployed commit SHA and release version, and links to /openapi.json and /llms.txt.',
           tags: ['Health'],
           security: [],
           responses: {
@@ -106,6 +118,7 @@ export function openApiSpec() {
         },
       },
       '/version.json': {
+        head: head('headVersion', 'Health'),
         get: {
           operationId: 'getVersion',
           summary: 'Get release version metadata',
@@ -129,6 +142,7 @@ export function openApiSpec() {
         },
       },
       '/openapi.json': {
+        head: head('headOpenApiSpec', 'Discovery'),
         get: {
           operationId: 'getOpenApiSpec',
           summary: 'Get OpenAPI 3.1.0 specification',
@@ -152,6 +166,7 @@ export function openApiSpec() {
         },
       },
       '/llms.txt': {
+        head: head('headLlmsTxt', 'Discovery'),
         get: {
           operationId: 'getLlmsTxt',
           summary: 'Get plain-text agent discovery guide',
@@ -281,6 +296,10 @@ export function openApiSpec() {
         },
       },
       responses: {
+        HeadersOnly: {
+          description: 'Same headers as GET, without a response body.',
+          headers: securityHeaders,
+        },
         MethodNotAllowed: {
           description: 'Only GET and HEAD methods are supported on this endpoint.',
           headers: {
@@ -315,6 +334,7 @@ export function llmsTxt() {
 All endpoints below are public, read-only (GET / HEAD), require no authentication, and return 405 Method Not Allowed with Allow: GET, HEAD for other methods.
 
 - GET /api/health — JSON health check (ok: true), service release/SHA metadata, and discovery links to /openapi.json and /llms.txt.
+- GET /api/health/ — Same health and release metadata with a trailing slash.
 - GET /version.json — Alias of /api/health returning the same JSON release payload.
 - GET /openapi.json — OpenAPI 3.1.0 specification describing all public endpoints, schemas, and headers.
 - GET /llms.txt — This plain-text agent discovery guide.

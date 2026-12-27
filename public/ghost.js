@@ -173,6 +173,10 @@ function decodeReplay(token) {
   return shift ? null : presses
 }
 
+export function validReplay(token, version) {
+  return typeof token==='string' && token.startsWith(version+'_') && !!decodeReplay(token)
+}
+
 export function ghostFor(seed, mode, token) {
   const presses = decodeReplay(token)
   if (!presses) return null

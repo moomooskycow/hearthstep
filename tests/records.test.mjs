@@ -174,3 +174,85 @@ test('malformed localStorage JSON on boot recovers persistent = true on the next
     saved = backup
   }
 })
+
+test('a damaged profile keeps intact rewards and is writable on the next visit', async () => {
+  const backup=saved
+  try {
+    saved=JSON.stringify({
+      daily:null, village:null, scarf:99, stars:250, aurora:true, best:4800, pin:'oops',
+      routes:{
+        ['4-daily-'+day]:{score:500, gifts:'oops',token:'4_?'},
+        ['2-daily-'+day]:{score:3100,gifts:[true]},
+        '4-play-broken':null, '4-play-mist01':{score:123,token:'4_A'}
+      }
+    })
+    const damaged=await import('../public/records.js?damaged')
+    const p=damaged.profile
+    assert.deepEqual([p.village,p.scarf,p.pin,p.stars,p.aurora,p.best],[[],0,-1,250,true,4800])
+    const daily=new Run(day,'daily',undefined,4)
+    assert.deepEqual(damaged.prior(daily).gifts,[true])
+    assert.equal(damaged.prior(daily).token,null)
+    assert.equal(damaged.homeRace(day).seed,'mist01')
+    daily.banked=[true,true]
+    daily.bonus=650
+    damaged.results(daily,[14,20])
+    const recovered=await import('../public/records.js?recovered')
+    assert.deepEqual(recovered.prior(daily).gifts,[true,true])
+    assert.equal(recovered.prior(daily).score,650)
+    assert.equal(recovered.profile.aurora,true)
+  } finally { saved=backup }
+})
+
+test('the trophy ranks actual recordings independently of unshareable high scores', async () => {
+  const backup=saved
+  try {
+    saved=null
+    const store=await import('../public/records.js?rank')
+    const record=(seed,score,inputs,mode='play',version=4)=>{
+      const r=new Run(seed,mode,undefined,version)
+      r.banked=[]
+      r.bonus=score
+      store.results(r,inputs)
+    }
+    const huge=Array.from({length:1500},(_,i)=>i*40)
+    record(day,3000,[4],'daily')
+    assert.equal(store.homeRace(day).mode,'daily')
+    assert.equal(store.homeRace('2026-12-18'),null)
+    record('v3race',500,[40],'play',3)
+    assert.equal(store.homeRace(day).seed,'v3race')
+    record('race01',1000,[10])
+    record('race01',40000,huge)
+    assert.equal(store.prior(store.homeRace(day)).replayScore,1000)
+    record('race02',50000,huge)
+    record('race02',2000,[10,20])
+    const loaded=await import('../public/records.js?rank-loaded')
+    const trophy=loaded.homeRace(day)
+    assert.equal(trophy.seed,'race02')
+    assert.equal(loaded.prior(trophy).score,50000)
+    assert.equal(loaded.prior(trophy).replayScore,2000)
+    assert.equal(loaded.profile.cleanBest,50000)
+    assert.ok(ghostFor(trophy.seed,trophy.mode,loaded.prior(trophy).token))
+  } finally { saved=backup }
+})
+
+test('an early Daily fall points to the first missing gift, even in an unreached district', async () => {
+  const {giftClue}=await import('../public/records.js')
+  for(const version of [2,4]) {
+    const r=new Run(day,'daily',undefined,version)
+    r.banked=[]
+    while(!r.done) r.step()
+    const before=JSON.stringify(r)
+    assert.equal(giftClue(r),'Follow the bells for the gift at 38\u00a0m.')
+    assert.equal(JSON.stringify(r),before)
+    const course=new Run(day,'daily',undefined,version)
+    course.x=7200
+    course.generate()
+    const gifts=course.items.filter(i=>i.type==='gift' && i.index<9)
+    for(const gift of gifts) {
+      const action=gift.low?'Stay low':'Follow the bells'
+      assert.equal(giftClue(r),action+' for the gift at '+Math.round(gift.x/10)+'\u00a0m.')
+      r.banked[gift.index]=true
+    }
+    assert.equal(giftClue(r),'')
+  }
+})
