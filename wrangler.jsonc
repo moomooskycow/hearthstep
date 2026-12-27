@@ -5,11 +5,11 @@
   "workers_dev": false,
   "preview_urls": false,
   "build": {
-    "command": "node scripts/stamp-release.mjs",
-    "watch_dir": ["release.json"]
+    "command": "node scripts/stamp-release.mjs && node scripts/build-assets.mjs",
+    "watch_dir": ["release.json", "public", "scripts"]
   },
   "assets": {
-    "directory": "./public",
+    "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     "html_handling": "drop-trailing-slash",

@@ -115,7 +115,9 @@ function soundControls() {
   }
 }
 function setView(next) {
+  if(state==='pause' || state==='end') last=performance.now()
   state=next
+  requestPaint()
   $('home').hidden=state!=='home'
   $('hud').hidden=state==='home'
   document.body.classList.toggle('running',state!=='home')
@@ -584,6 +586,7 @@ document.addEventListener('click',event=>{
     case 'endCozy': run.done='cozy'; finish(); break
     case 'ghost':
       profile.hideGhost=run.hideGhost=!run.hideGhost
+      requestPaint()
       button.textContent=run.hideGhost?'Show ghost':'Hide ghost'
       save()
       break
@@ -633,7 +636,21 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('blur',pause)
 document.addEventListener('visibilitychange',()=>{if(document.hidden) pause()})
 window.addEventListener('pagehide',save)
-motion.addEventListener('change',()=>{if(panel.open && panel.querySelector('[data-do=motion]')) help()})
+motion.addEventListener('change',()=>{
+  if(panel.open && panel.querySelector('[data-do=motion]')) help()
+  requestPaint()
+})
+window.addEventListener('resize',requestPaint)
+$('stage').addEventListener('contextrestored',requestPaint)
+
+// The scene freezes behind Pause and results. Wake it for a view change,
+// a ghost toggle or a new viewport without starting a second animation loop.
+let paintPending=false
+function requestPaint() {
+  if(paintPending) return
+  paintPending=true
+  requestAnimationFrame(frame)
+}
 
 function frame(now) {
   const dt=Math.max(0,Math.min(.08,(now-last)/1000))
@@ -658,7 +675,8 @@ function frame(now) {
     }
   }
   render(run,dye(),time,frameTime,motion.matches||profile.motion)
-  requestAnimationFrame(frame)
+  paintPending=false
+  if(state==='home'||state==='running') requestPaint()
 }
 icons()
 soundControls()
@@ -676,4 +694,3 @@ if(query.get('practice')==='wyrm') {
     ${courseVersion<4?action(challenge.mode,'Play current rules'):''}`)
   history.replaceState(null,'',location.pathname)
 }
-requestAnimationFrame(frame)

@@ -1,9 +1,6 @@
-# Standalone Privacy Policy and Terms of Service for Hearthstep
+# Hearthstep’s own privacy policy and terms
 
-Publish Hearthstep's own high-quality, plain-English, non-overscrupulous Privacy Policy (`/privacy`) and Terms of Service (`/terms`), linked clearly from the footer and matching Hearthstep's native visual theme.
-
-## Requirements
-
-- **Standalone `/privacy` and `/terms` routes:** Both routes must return true standalone pages (never missing 404s or empty fallbacks), link clearly from the site footer, and honor OS Light/Dark preference and 390px phone ergonomics.
-- **Misty Step studio baseline:** Reuse Misty Step's concise contract (operator **Misty Step**, governed by the laws of the **State of Tennessee, USA**, privacy/deletion and general contact via `hello@mistystep.io` with a 30-day deletion SLA, acceptable use, intellectual property, "as is" disclaimers, and limitation of liability).
-- **Accurate to Hearthstep's real product:** Reflect Hearthstep's actual features and data handling accurately: browser-only cozy rooftop game storing progress locally in the browser with minimal/no personal data collection. Do not claim advertising pixels or third-party tracking are active unless deployed.
+1. The game footer links directly to standalone, plain-English /privacy and /terms pages. Both work from a cold link, match Hearthstep, follow OS light and dark settings and read comfortably at 390 px.
+2. Players can identify Misty Step as operator and reach hello@mistystep.io for general questions, privacy and deletion. State the 30-day deletion commitment and explain how to clear local progress.
+3. Terms cover acceptable use, intellectual property, “as is” disclaimers, limitation of liability and the laws of the State of Tennessee, USA.
+4. Privacy describes this browser-only rooftop game and its actual minimal data handling. Distinguish browser storage from hosting logs. Never claim active tracking or advertising pixels without a deployment that uses them.

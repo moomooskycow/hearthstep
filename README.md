@@ -28,9 +28,13 @@ In Play and Cozy, press **↓** or **S** or tap the gift button to dive. At a gl
 
 [Race a nine-gift run](https://hearthstep.mistystep.io/?route=2026-12-17&beat=11675&v=4&ghost=4_oNiCoDyDoDiQsP2QqGqFsDqLyKgC8JmDqH4F0NyDyH8B2CsD8GgIuB0CqD4G0KsOyKuB0CgJmB4CyFgDmF0H8BoHyNuJ8BsCsJwBsHoB6C8G) or read the [playtest notes](PLAYTEST.md).
 
+## Product and verification
+
+[Game promises](intent/) use stable file and number IDs. The [art direction](intent/design/contract.md) can change independently. [Overmind orders](automations/) select the shared foundations and studio-craft packs, reconcile changed promises and check replays on release. Run `python3 scripts/check_coverage.py --list` with Python 3.11+ to check [visitor mappings](automations/simulacra/). Coverage measures planned checks. Record actual walk results separately.
+
 ## Development
 
-Serve the static site with `python3 -m http.server 8080 --directory public` and open http://localhost:8080. No build or package install. Use Node 24 and `node --test tests/*.test.mjs` for simulation and replay tests. Use `node tests/night.mjs 120 4` to compare approaches across 120 Play routes. The previous rule sets are available in `node tests/balance.mjs` and `node tests/night.mjs 180 3`. Run `wrangler deploy` with the appropriate Cloudflare account to publish the static assets.
+Serve the static site with `python3 -m http.server 8080 --directory public` and open http://localhost:8080. No build or package install. Use Node 24 and `node --test tests/*.test.mjs` for simulation and replay tests. Use `node tests/night.mjs 120 4` to compare approaches across 120 Play routes. The previous rule sets are available in `node tests/balance.mjs` and `node tests/night.mjs 180 3`. Use `wrangler dev --local` for the Worker and production asset layout. Wrangler stamps the release revision and runs `node scripts/build-assets.mjs` to recreate the generated `dist/` directory from `public/`. Only content-addressed paths under `/static/` get immutable caching. The original URLs stay available. Check the build with `wrangler deploy --dry-run`. Run `wrangler deploy` with the appropriate Cloudflare account to publish the Worker and assets.
 
 The simulation runs at 120 fixed ticks per second independent of display refresh. The route generator and the music and rendering layers share no random state. For changes to physics or generation, update the replay version and its compatibility tests.
 

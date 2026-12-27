@@ -1,0 +1,14 @@
+id = "rooftop-replay"
+trigger = "release"
+action = """
+Run node --test tests/*.test.mjs on Node 24. Replay the three README races and the Wyrm drill.
+Check a missed roof in Play and Daily, then rescue and Finish run in Cozy.
+For the foundations live-feel check use #play on / at the matching HTTPS revision.
+Compare 1440×900 Chrome keyboard and 390×844 touch through Pause, Retry and Home.
+"""
+fence = "Use disposable local saves. Never send a race, publish a score, change the live site or replace old fixtures."
+proof = """
+Record the deployed SHA from /api/health, test totals, race scores, replay versions,
+screenshots, console errors and reload or scroll deltas. Link the pack’s cold and warm
+waterfall, cache and feedback trace. Distinguish local checks from deployed results.
+"""

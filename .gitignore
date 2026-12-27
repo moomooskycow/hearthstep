@@ -2,3 +2,4 @@
 /docs/leyline
 src/release.generated.ts
 .wrangler/
+/dist/
